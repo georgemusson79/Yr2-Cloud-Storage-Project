@@ -1,0 +1,35 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Server",
+            "request": "launch",
+            "mainClass": "sys_software_project.server.Server",
+            "projectName": "chunk_manager"
+        },
+        {
+            "type": "java",
+            "name": "Launch Client/Server  Debug Client",
+            "request": "launch",
+            "mainClass": "sys_software_project.client.Client",
+            "preLaunchTask": "Run server"
+        },
+        {
+            "type": "java",
+            "name": "Current File",
+            "request": "launch",
+            "mainClass": "${file}"
+        },
+        {
+            "type": "java",
+            "name": "Main",
+            "request": "launch",
+            "mainClass": "sys_software_project.server.Main",
+            "projectName": "chunk_manager"
+        }
+    ]
+}
