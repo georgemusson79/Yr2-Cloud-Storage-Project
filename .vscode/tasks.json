@@ -11,9 +11,9 @@
             "args": [
                 "-cp",
                 "${workspaceFolder}/chunk_manager/target/classes",
-                "sys_software_project.client.Client"
+                "sys_software_project.client.Client",
             ],
-            "problemMatcher": []
+            "problemMatcher": [],
         },
         {
             "dependsOn": "java (build)",

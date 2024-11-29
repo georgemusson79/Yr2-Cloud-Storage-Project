@@ -42,14 +42,10 @@ public class Connection extends Thread {
         }
     }
 
-    public Packet recvPacket() throws IOException, ClassNotFoundException {
-        try {
-            Packet p = (Packet) this.objectInputStream.readObject();
-            return p;
+    public Packet recvPacket() throws IOException, ClassNotFoundException, SocketException {
 
-        } catch (Exception e) {
-            return null;
-        }
+        Packet p = (Packet) this.objectInputStream.readObject();
+        return p;
     }
 
     public byte[] recvData() throws IOException {
@@ -75,10 +71,8 @@ public class Connection extends Thread {
 
             try {
                 Packet p = this.recvPacket();
-
                 System.out.println(p.getSize());
                 System.err.println(p.getRequestType());
-
             } catch (SocketException e) {
                 running = false;
                 System.out.println("disconnected");
@@ -91,6 +85,7 @@ public class Connection extends Thread {
         this.destination = dest;
         try {
             this.os = this.destination.getOutputStream();
+            this.destination.setKeepAlive(true);
             this.writer = new DataOutputStream(os);
             this.oos = new ObjectOutputStream(this.os);
             this.oos.flush();

@@ -13,10 +13,9 @@
         },
         {
             "type": "java",
-            "name": "Launch Client/Server  Debug Client",
+            "name": "Client",
             "request": "launch",
             "mainClass": "sys_software_project.client.Client",
-            "preLaunchTask": "Run server"
         },
         {
             "type": "java",
@@ -30,6 +29,27 @@
             "request": "launch",
             "mainClass": "sys_software_project.server.Main",
             "projectName": "chunk_manager"
+        },
+    ],
+    "compounds": [
+        {
+            "name": "Server/Client",
+            "configurations": [
+                "Server",
+                "Client"
+            ],
+            "stopAll": true
+        },
+        {
+            "name": "clients",
+            "configurations": [
+                "Server",
+                "Client",
+                "Client",
+                "Client",
+                "Client"
+            ],
+            "stopAll": true
         }
     ]
 }
