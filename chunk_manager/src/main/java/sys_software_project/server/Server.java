@@ -25,6 +25,7 @@ public class Server {
             Connection c = new Connection(s);
             connections.add(c);
             c.start();
+            c.sendData(new Packet("ah".getBytes(), "yipee"));
             for (Connection conn : this.connections) {
                 if (!conn.running) {
                     this.connections.remove(conn);

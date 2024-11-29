@@ -5,6 +5,7 @@ import java.net.Socket;
 import java.net.UnknownHostException;
 
 import sys_software_project.server.Connection;
+import sys_software_project.server.Packet;
 
 public class Client {
 
@@ -13,7 +14,9 @@ public class Client {
 
     public static void main(String[] args) throws IOException {
         Client c = new Client("localhost", 50);
-        c.server.sendData("eeee".getBytes());
+        String s = "bruh";
+        byte[] b = s.getBytes();
+        c.server.sendData(new Packet(b, "kys"));
 
         while (true) {
 
@@ -26,6 +29,7 @@ public class Client {
             socket = new Socket(ip, port);
             System.out.println("connected");
             this.server = new Connection(socket);
+            this.server.start();
         } catch (UnknownHostException e) {
             System.out.println(e);
         }
