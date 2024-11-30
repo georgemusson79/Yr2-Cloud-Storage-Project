@@ -7,8 +7,11 @@ import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.OutputStream;
+import java.io.StreamCorruptedException;
 import java.net.Socket;
 import java.net.SocketException;
+
+import sys_software_project.PacketType;
 
 public class Connection extends Thread {
 
@@ -26,26 +29,31 @@ public class Connection extends Thread {
             this.writer.write(data);
             this.writer.flush();
             return true;
-        } catch (Exception e) {
+        } catch (IOException e) {
             return false;
         }
     }
 
+    @SuppressWarnings("CallToPrintStackTrace")
     public boolean sendData(Packet p) {
         try {
             this.oos.writeObject(p);
-            this.writer.flush();
+            this.oos.flush();
             return true;
-        } catch (Exception e) {
+        } catch (IOException e) {
             e.printStackTrace();
             return false;
         }
     }
 
-    public Packet recvPacket() throws IOException, ClassNotFoundException, SocketException {
+    public Packet recvPacket() throws IOException, SocketException {
+        try {
+            Object obj = this.objectInputStream.readObject();
+            return (Packet) obj;
+        } catch (ClassNotFoundException | StreamCorruptedException e) {
+            return new Packet("", PacketType.NULL);
+        }
 
-        Packet p = (Packet) this.objectInputStream.readObject();
-        return p;
     }
 
     public byte[] recvData() throws IOException {
@@ -66,13 +74,11 @@ public class Connection extends Thread {
 
     }
 
-    private void manageConnection() throws IOException, ClassNotFoundException {
+    private void manageConnection() throws IOException {
         while (running) {
 
             try {
                 Packet p = this.recvPacket();
-                System.out.println(p.getSize());
-                System.err.println(p.getRequestType());
             } catch (SocketException e) {
                 running = false;
                 System.out.println("disconnected");
@@ -81,12 +87,13 @@ public class Connection extends Thread {
         }
     }
 
+    @SuppressWarnings("CallToPrintStackTrace")
     public Connection(Socket dest) {
         this.destination = dest;
         try {
             this.os = this.destination.getOutputStream();
             this.destination.setKeepAlive(true);
-            this.writer = new DataOutputStream(os);
+            //this.writer = new DataOutputStream(os);
             this.oos = new ObjectOutputStream(this.os);
             this.oos.flush();
             this.inputStream = this.destination.getInputStream();
@@ -99,15 +106,14 @@ public class Connection extends Thread {
     }
 
     @Override
+    @SuppressWarnings("CallToPrintStackTrace")
     public void run() {
         try {
             this.manageConnection();
         } catch (IOException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();
-        } catch (ClassNotFoundException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
         }
+
     }
 }

@@ -4,6 +4,7 @@ import java.io.IOException;
 
 public class Main {
 
+    @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException {
         FileMgr f = new FileMgr();
         System.out.println(System.getProperty("user.dir"));

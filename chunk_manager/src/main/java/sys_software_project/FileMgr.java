@@ -2,7 +2,6 @@ package sys_software_project;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
@@ -13,7 +12,7 @@ public class FileMgr {
     private RandomAccessFile fReader = null;
 
     public ArrayList<Chunk> splitChunks(int chunkSize) throws IOException {
-        ArrayList<Chunk> chunks = new ArrayList<Chunk>();
+        ArrayList<Chunk> chunks = new ArrayList<>();
         if (this.currentFile != null) {
 
             long fSz = currentFile.length();
@@ -64,7 +63,7 @@ public class FileMgr {
 
                 }
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             System.out.println(e);
         }
     }

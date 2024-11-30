@@ -6,26 +6,46 @@ import java.net.Socket;
 import java.rmi.UnknownHostException;
 import java.util.ArrayList;
 
+import sys_software_project.ClientType;
+import sys_software_project.Container;
+import sys_software_project.PacketType;
+
 public class Server {
 
-    public static void main(String[] args) throws IOException {
+    @SuppressWarnings("unused")
+    public static void main(String[] args) throws IOException, ClassNotFoundException {
 
         Server s = new Server(50);
     }
 
     private final ServerSocket server;
+    public ArrayList<Container> containers = new ArrayList<>();
     public ArrayList<Connection> connections = new ArrayList<>();
     public boolean running = true;
 
-    Server(int port) throws UnknownHostException, IOException {
+    private void _handleInitialConnection(Socket s) throws IOException, ClassNotFoundException {
+        Connection c = new Connection(s);
+        Packet p = c.recvPacket();
+        if (p.getRequestType() == PacketType.IDENTIFY) {
+            if (p.data == null) {
+                System.out.println("Unable to connect to client because data was null");
+            } else {
+                ClientType data = (ClientType) p.data;
+                System.out.println(data);
+                connections.add(c);
+                c.start();
+            }
+        }
+
+    }
+
+    Server(int port) throws UnknownHostException, IOException, ClassNotFoundException {
         server = new ServerSocket(port);
         System.out.println("Server started");
         while (running) {
             Socket s = server.accept();
-            Connection c = new Connection(s);
-            connections.add(c);
-            c.start();
-            c.sendData(new Packet("ah".getBytes(), "yipee"));
+            this._handleInitialConnection(s);
+
             for (Connection conn : this.connections) {
                 if (!conn.running) {
                     this.connections.remove(conn);

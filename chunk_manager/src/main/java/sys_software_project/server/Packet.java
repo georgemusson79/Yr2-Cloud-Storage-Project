@@ -2,21 +2,27 @@ package sys_software_project.server;
 
 import java.io.Serializable;
 
+import sys_software_project.PacketType;
+
 public class Packet implements Serializable {
 
-    private final String requestType;
-    public byte[] data;
+    private final PacketType requestType;
+    public Object data;
+    int totalPacketNumbers = 1;
 
-    public Packet(byte[] data, String requestType) {
+    public Packet(Object data, PacketType requestType, int packetNumber, int totalPacketNumbers) {
+        this.requestType = requestType;
+        this.data = data;
+        this.totalPacketNumbers = totalPacketNumbers;
+
+    }
+
+    public Packet(Object data, PacketType requestType) {
         this.requestType = requestType;
         this.data = data;
     }
 
-    public int getSize() {
-        return this.data.length;
-    }
-
-    public String getRequestType() {
+    public PacketType getRequestType() {
         return this.requestType;
     }
 
