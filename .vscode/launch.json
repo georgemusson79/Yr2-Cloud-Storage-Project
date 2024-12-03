@@ -15,7 +15,7 @@
             "type": "java",
             "name": "Client",
             "request": "launch",
-            "mainClass": "sys_software_project.client.Client",
+            "mainClass": "sys_software_project.server.Client",
         },
         {
             "type": "java",

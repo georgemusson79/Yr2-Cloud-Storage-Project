@@ -2,6 +2,7 @@ package sys_software_project.server;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
@@ -15,6 +16,7 @@ import sys_software_project.PacketType;
 
 public class Connection extends Thread {
 
+    public boolean valid = true;
     public Socket destination;
     private OutputStream os;
     private InputStream inputStream;
@@ -37,6 +39,9 @@ public class Connection extends Thread {
     @SuppressWarnings("CallToPrintStackTrace")
     public boolean sendData(Packet p) {
         try {
+            if (this.objectInputStream == null) {
+                return false;
+            }
             this.oos.writeObject(p);
             this.oos.flush();
             return true;
@@ -52,8 +57,9 @@ public class Connection extends Thread {
             return (Packet) obj;
         } catch (ClassNotFoundException | StreamCorruptedException e) {
             return new Packet("", PacketType.NULL);
+        } catch (EOFException e) {
+            return new Packet(null, PacketType.DISCONNECT);
         }
-
     }
 
     public byte[] recvData() throws IOException {
@@ -69,16 +75,21 @@ public class Connection extends Thread {
         return stream.toByteArray();
     }
 
-    public void disconnect() {
+    public void disconnect() throws IOException {
         this.running = false;
-
+        this.destination.close();
     }
 
-    private void manageConnection() throws IOException {
-        while (running) {
+    protected void manageConnection() throws IOException {
+        while (running && valid) {
 
             try {
                 Packet p = this.recvPacket();
+                if (p.getRequestType() == PacketType.DISCONNECT) {
+                    running = false;
+                }
+                else this.handlePacket(p);
+                
             } catch (SocketException e) {
                 running = false;
                 System.out.println("disconnected");
@@ -102,7 +113,21 @@ public class Connection extends Thread {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
 
+    public void handlePacket(Packet p) {
+
+    }
+
+    public Connection(Connection c) {
+        this.os = c.os;
+        this.inputStream = c.inputStream;
+        this.objectInputStream = c.objectInputStream;
+        this.destination = c.destination;
+        this.oos = c.oos;
+        this.writer = c.writer;
+        this.running = c.running;
+        c.valid = false;
     }
 
     @Override

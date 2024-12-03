@@ -5,5 +5,6 @@ public enum PacketType {
     REJECT,
     IDENTIFY,
     INVALID_RESPONSE,
-    NULL
+    NULL,
+    DISCONNECT
 }

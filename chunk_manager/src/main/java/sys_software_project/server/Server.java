@@ -7,7 +7,7 @@ import java.rmi.UnknownHostException;
 import java.util.ArrayList;
 
 import sys_software_project.ClientType;
-import sys_software_project.Container;
+import sys_software_project.FileManagerContainer;
 import sys_software_project.PacketType;
 
 public class Server {
@@ -19,8 +19,8 @@ public class Server {
     }
 
     private final ServerSocket server;
-    public ArrayList<Container> containers = new ArrayList<>();
-    public ArrayList<Connection> connections = new ArrayList<>();
+    public ArrayList<FileManagerContainer> FileManagerContainers = new ArrayList<>();
+    public ArrayList<ClientConn> connections = new ArrayList<>();
     public boolean running = true;
 
     private void _handleInitialConnection(Socket s) throws IOException, ClassNotFoundException {
@@ -32,8 +32,13 @@ public class Server {
             } else {
                 ClientType data = (ClientType) p.data;
                 System.out.println(data);
-                connections.add(c);
-                c.start();
+                if (data == ClientType.END_USER) {;
+                    ClientConn c2 = new ClientConn(c);
+                    connections.add(c2);
+                    c2.start();
+                    c2.sendData(new Packet("hello", PacketType.NULL));
+                }
+
             }
         }
 
