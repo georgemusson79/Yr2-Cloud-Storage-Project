@@ -6,16 +6,16 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Server",
+            "name": "LoadBalancer",
             "request": "launch",
-            "mainClass": "sys_software_project.server.Server",
+            "mainClass": "sys_software_project.LoadBalancer.LoadBalancer",
             "projectName": "chunk_manager"
         },
         {
             "type": "java",
             "name": "Client",
             "request": "launch",
-            "mainClass": "sys_software_project.server.Client",
+            "mainClass": "sys_software_project.LoadBalancer.Client",
         },
         {
             "type": "java",
@@ -27,15 +27,15 @@
             "type": "java",
             "name": "Main",
             "request": "launch",
-            "mainClass": "sys_software_project.server.Main",
+            "mainClass": "sys_software_project.LoadBalancer.Main",
             "projectName": "chunk_manager"
         },
     ],
     "compounds": [
         {
-            "name": "Server/Client",
+            "name": "LoadBalancer/Client",
             "configurations": [
-                "Server",
+                "LoadBalancer",
                 "Client"
             ],
             "stopAll": true
@@ -43,7 +43,7 @@
         {
             "name": "clients",
             "configurations": [
-                "Server",
+                "LoadBalancer",
                 "Client",
                 "Client",
                 "Client",

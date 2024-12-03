@@ -1,4 +1,4 @@
-package sys_software_project.server;
+package sys_software_project.LoadBalancer;
 
 import java.io.Serializable;
 

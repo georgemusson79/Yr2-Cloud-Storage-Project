@@ -1,4 +1,4 @@
-package sys_software_project.server;
+package sys_software_project.LoadBalancer;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -87,9 +87,10 @@ public class Connection extends Thread {
                 Packet p = this.recvPacket();
                 if (p.getRequestType() == PacketType.DISCONNECT) {
                     running = false;
+                } else {
+                    this.handlePacket(p);
                 }
-                else this.handlePacket(p);
-                
+
             } catch (SocketException e) {
                 running = false;
                 System.out.println("disconnected");

@@ -11,19 +11,19 @@
             "args": [
                 "-cp",
                 "${workspaceFolder}/chunk_manager/target/classes",
-                "sys_software_project.server.Client",
+                "sys_software_project.LoadBalancer.Client",
             ],
             "problemMatcher": [],
         },
         {
             "dependsOn": "java (build)",
-            "label": "Run server",
+            "label": "Run LoadBalancer",
             "type": "shell",
             "command": "java",
             "args": [
                 "-cp",
                 "${workspaceFolder}/chunk_manager/target/classes",
-                "sys_software_project.server.Server"
+                "sys_software_project.LoadBalancer.LoadBalancer"
             ],
             "isBackground": true,
             "problemMatcher": {
@@ -36,8 +36,8 @@
                 },
                 "background": {
                     "activeOnStart": true,
-                    "beginsPattern": ".*Server started successfully.*",
-                    "endsPattern": ".*Server shutting down.*"
+                    "beginsPattern": ".*LoadBalancer started successfully.*",
+                    "endsPattern": ".*LoadBalancer shutting down.*"
                 }
             }
         },

@@ -1,11 +1,15 @@
-package sys_software_project.server;
+package sys_software_project.LoadBalancer;
 
 import java.net.Socket;
 
 public class LoadBalancerConn extends Connection {
 
-    public LoadBalancerConn(Socket dest) {
+    private ConnectsToLoadBalancer client;
+
+    public LoadBalancerConn(Socket dest, ConnectsToLoadBalancer client) {
         super(dest);
+        this.client = client;
+
     }
 
     @Override

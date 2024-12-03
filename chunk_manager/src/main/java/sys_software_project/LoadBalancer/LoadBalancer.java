@@ -1,4 +1,4 @@
-package sys_software_project.server;
+package sys_software_project.LoadBalancer;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -7,19 +7,18 @@ import java.rmi.UnknownHostException;
 import java.util.ArrayList;
 
 import sys_software_project.ClientType;
-import sys_software_project.FileManagerContainer;
 import sys_software_project.PacketType;
 
-public class Server {
+public class LoadBalancer {
 
     @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException, ClassNotFoundException {
 
-        Server s = new Server(50);
+        LoadBalancer s = new LoadBalancer(50);
     }
 
-    private final ServerSocket server;
-    public ArrayList<FileManagerContainer> FileManagerContainers = new ArrayList<>();
+    private final ServerSocket LoadBalancer;
+    public ArrayList<FileMgrContainerConn> fileManagerContainers = new ArrayList<>();
     public ArrayList<ClientConn> connections = new ArrayList<>();
     public boolean running = true;
 
@@ -32,23 +31,33 @@ public class Server {
             } else {
                 ClientType data = (ClientType) p.data;
                 System.out.println(data);
-                if (data == ClientType.END_USER) {;
-                    ClientConn c2 = new ClientConn(c);
-                    connections.add(c2);
-                    c2.start();
-                    c2.sendData(new Packet("hello", PacketType.NULL));
-                }
 
+                switch (data) {
+                    case ClientType.END_USER:
+                        ClientConn clientConn = new ClientConn(c, this);
+                        connections.add(clientConn);
+                        clientConn.start();
+                        clientConn.sendData(new Packet("hello user", PacketType.NULL));
+                        break;
+
+                    case ClientType.FILE_MANAGER:
+                        FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this);
+                        fileManagerContainers.add(fileConn);
+                        fileConn.start();
+                        fileConn.sendData(new Packet("hello file server", PacketType.NULL));
+                        break;
+                }
             }
+
         }
 
     }
 
-    Server(int port) throws UnknownHostException, IOException, ClassNotFoundException {
-        server = new ServerSocket(port);
-        System.out.println("Server started");
+    LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException {
+        LoadBalancer = new ServerSocket(port);
+        System.out.println("LoadBalancer started");
         while (running) {
-            Socket s = server.accept();
+            Socket s = LoadBalancer.accept();
             this._handleInitialConnection(s);
 
             for (Connection conn : this.connections) {
