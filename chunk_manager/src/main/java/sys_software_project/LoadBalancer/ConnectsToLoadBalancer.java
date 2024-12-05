@@ -5,4 +5,6 @@ import sys_software_project.ClientType;
 public interface ConnectsToLoadBalancer {
 
     public ClientType getClientType();
+
+    
 }

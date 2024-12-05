@@ -117,6 +117,7 @@ public class Connection extends Thread {
     }
 
     public void handlePacket(Packet p) {
+        // TODO update handlePacket
 
     }
 
@@ -137,7 +138,7 @@ public class Connection extends Thread {
         try {
             this.manageConnection();
         } catch (IOException e) {
-            // TODO Auto-generated catch block
+  
             e.printStackTrace();
         }
 

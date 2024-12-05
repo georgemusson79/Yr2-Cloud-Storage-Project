@@ -6,6 +6,7 @@ public class FileMgrContainerConn extends Connection {
 
     private LoadBalancer loadBalancer;
 
+
     public FileMgrContainerConn(Socket dest, LoadBalancer loadBalancer) {
         super(dest);
         this.loadBalancer = loadBalancer;
@@ -18,7 +19,8 @@ public class FileMgrContainerConn extends Connection {
 
     @Override
     public void handlePacket(Packet p) {
-
+        // TODO update handlePacket
+        
     }
 
 }

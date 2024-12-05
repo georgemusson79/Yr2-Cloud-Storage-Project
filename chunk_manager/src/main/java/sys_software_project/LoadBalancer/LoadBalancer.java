@@ -8,8 +8,12 @@ import java.util.ArrayList;
 
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
+import sys_software_project.client.FileUploadRequest;
 
 public class LoadBalancer {
+
+    private int endUserIDCount = 0;
+    private int fileMgrIDCount = 0;
 
     @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException, ClassNotFoundException {
@@ -33,18 +37,22 @@ public class LoadBalancer {
                 System.out.println(data);
 
                 switch (data) {
+
+                    //identifies what kind of client has connected and assigns them an id number and thread to listen to them on
                     case ClientType.END_USER:
                         ClientConn clientConn = new ClientConn(c, this);
                         connections.add(clientConn);
                         clientConn.start();
-                        clientConn.sendData(new Packet("hello user", PacketType.NULL));
+                        clientConn.sendData(new Packet(this.endUserIDCount, PacketType.ASSIGN_ID));
+                        this.endUserIDCount++;
                         break;
 
                     case ClientType.FILE_MANAGER:
                         FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this);
                         fileManagerContainers.add(fileConn);
                         fileConn.start();
-                        fileConn.sendData(new Packet("hello file server", PacketType.NULL));
+                        fileConn.sendData(new Packet(this.fileMgrIDCount, PacketType.ASSIGN_ID));
+                        this.fileMgrIDCount++;
                         break;
                 }
             }
@@ -52,6 +60,12 @@ public class LoadBalancer {
         }
 
     }
+
+    void handleFileUploadRequest(FileUploadRequest req) {
+        //TODO handle file upload request from user
+    }
+
+
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException {
         LoadBalancer = new ServerSocket(port);

@@ -11,6 +11,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     private Socket socket;
     private LoadBalancerConn LoadBalancer;
+    public int ID;
 
     public FileManagerContainer(String ip, int port) throws IOException {
         this.socket = new Socket(ip, port);

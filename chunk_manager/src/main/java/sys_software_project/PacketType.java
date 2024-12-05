@@ -4,7 +4,10 @@ public enum PacketType {
     ACCEPT,
     REJECT,
     IDENTIFY,
+    ASSIGN_ID,
     INVALID_RESPONSE,
     NULL,
-    DISCONNECT
+    DISCONNECT,
+    UPLOAD_FILE,
+    DOWNLOAD_FILE
 }
