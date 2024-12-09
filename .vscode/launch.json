@@ -30,13 +30,29 @@
             "mainClass": "sys_software_project.LoadBalancer.Main",
             "projectName": "chunk_manager"
         },
+        {
+            "type": "java",
+            "name": "File Manager",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "chunk_manager"
+        }
     ],
     "compounds": [
         {
             "name": "LoadBalancer/Client",
             "configurations": [
                 "LoadBalancer",
-                "Client"
+                "Client",
+            ],
+            "stopAll": true
+        },
+        {
+            "name": "LoadBalancer/Client/FileContainer",
+            "configurations": [
+                "LoadBalancer",
+                "Client",
+                "File Manager"
             ],
             "stopAll": true
         },

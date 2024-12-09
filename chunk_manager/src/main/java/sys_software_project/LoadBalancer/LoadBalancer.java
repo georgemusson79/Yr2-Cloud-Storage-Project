@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
+import sys_software_project.tasks.Task;
 
 public class LoadBalancer {
 
@@ -22,6 +23,7 @@ public class LoadBalancer {
     }
 
     private final ServerSocket LoadBalancer;
+    private TaskList tasks = new TaskList();
     public ArrayList<FileMgrContainerConn> fileManagerContainers = new ArrayList<>();
     public ArrayList<ClientConn> connections = new ArrayList<>();
     public boolean running = true;
@@ -61,9 +63,29 @@ public class LoadBalancer {
 
     }
 
-    void handleFileUploadRequest(FileUploadRequest req) {
-        //TODO handle file upload request from user
+    public void handleTaskResponse(DataWithID data) {
+        int taskToUpdate = data.ID;
+        Object rawData = data.data;
+        Task t=this.tasks.getTask(taskToUpdate);
+        t.sendResponse(rawData);
+
     }
+
+    public void handleFileUploadRequest(FileUploadRequest req) {
+
+        //TODO handle file upload request from user
+        //TODO make work for multiple containers
+        //TODO error handling if no continer
+        Task t = new sys_software_project.tasks.requestStorageSpace(req.fileSz, this.fileManagerContainers.get(0));
+        this.tasks.addTask(t);
+        t.begin(false);
+        System.out.println("task complete");
+
+    }
+    
+    // private boolean requestStorageSpace(FileMgrContainerConn container,long kb) {
+    //     this.tasks.addTask(new );
+    // }
 
 
 

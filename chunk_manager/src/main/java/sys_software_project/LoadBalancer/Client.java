@@ -5,7 +5,6 @@ import java.net.Socket;
 import java.net.UnknownHostException;
 
 import sys_software_project.ClientType;
-import sys_software_project.FileManagerContainer;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
 
@@ -16,9 +15,9 @@ public final class Client implements ConnectsToLoadBalancer {
     public int ID;
 
     public static void main(String[] args) throws IOException, InterruptedException {
-        Thread.sleep(1000);
+        Thread.sleep(2000);
         Client c = new Client("localhost", 50);
-        //FileManagerContainer c2 = new FileManagerContainer("localhost", 50);
+        c.uploadFile();
 
         while (true) {
         }
@@ -35,9 +34,13 @@ public final class Client implements ConnectsToLoadBalancer {
         } catch (UnknownHostException e) {
             System.out.println(e);
         }
-
-
     }
+
+    public void uploadFile() {
+        this.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.ID, "/", 100), PacketType.UPLOAD_FILE));
+    }
+    
+  
 
     @Override
     public ClientType getClientType() {

@@ -1,11 +1,13 @@
 package sys_software_project.client;
 
-public class FileUploadRequest {
-    public String userID;
+import java.io.Serializable;
+
+public class FileUploadRequest implements Serializable {
+    public int userID;
     public String userDirectory;
     public int fileSz;
 
-    FileUploadRequest(String userID, String userDirectory, int fileSz) {
+    public FileUploadRequest(int userID, String userDirectory, int fileSz) {
         this.userDirectory = userDirectory;
         this.userID = userID;
         this.fileSz = fileSz;

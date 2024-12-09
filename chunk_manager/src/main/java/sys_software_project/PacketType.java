@@ -9,5 +9,14 @@ public enum PacketType {
     NULL,
     DISCONNECT,
     UPLOAD_FILE,
-    DOWNLOAD_FILE
+    DOWNLOAD_FILE,
+    ALLOCATE_SPACE,
+    TASK_RESPONSE
+
+
+
+
+
+
+
 }
