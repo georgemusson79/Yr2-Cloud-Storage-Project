@@ -7,11 +7,15 @@ import java.net.UnknownHostException;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
+import sys_software_project.tasks.ClientTask;
+import sys_software_project.tasks.ClientUploadFile;
+import sys_software_project.tasks.Task;
 
 public final class Client implements ConnectsToLoadBalancer {
 
     private Socket socket;
-    private Connection LoadBalancer;
+    public TaskList tasks = new TaskList(false);
+    public LoadBalancerConn LoadBalancer;
     public int ID;
 
     public static void main(String[] args) throws IOException, InterruptedException {
@@ -37,10 +41,8 @@ public final class Client implements ConnectsToLoadBalancer {
     }
 
     public void uploadFile() {
-        this.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.ID, "/", 100), PacketType.UPLOAD_FILE));
+        this.tasks.addTask(new ClientUploadFile(this));
     }
-    
-  
 
     @Override
     public ClientType getClientType() {

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
+import sys_software_project.tasks.RequestStorageSpace;
 import sys_software_project.tasks.Task;
 
 public class LoadBalancer {
@@ -40,7 +41,8 @@ public class LoadBalancer {
 
                 switch (data) {
 
-                    //identifies what kind of client has connected and assigns them an id number and thread to listen to them on
+                    // identifies what kind of client has connected and assigns them an id number
+                    // and thread to listen to them on
                     case ClientType.END_USER:
                         ClientConn clientConn = new ClientConn(c, this);
                         connections.add(clientConn);
@@ -66,28 +68,25 @@ public class LoadBalancer {
     public void handleTaskResponse(DataWithID data) {
         int taskToUpdate = data.ID;
         Object rawData = data.data;
-        Task t=this.tasks.getTask(taskToUpdate);
+        Task t = this.tasks.getTask(taskToUpdate);
         t.sendResponse(rawData);
 
     }
 
-    public void handleFileUploadRequest(FileUploadRequest req) {
+    public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
 
-        //TODO handle file upload request from user
-        //TODO make work for multiple containers
-        //TODO error handling if no continer
-        Task t = new sys_software_project.tasks.requestStorageSpace(req.fileSz, this.fileManagerContainers.get(0));
+        // TODO handle file upload request from user
+        // TODO make work for multiple containers
+        // TODO error handling if no continer
+        Task t = new RequestStorageSpace(req, this.fileManagerContainers.get(0), client);
         this.tasks.addTask(t);
-        t.begin(false);
-        System.out.println("task complete");
+        // t.begin(false);
 
     }
-    
-    // private boolean requestStorageSpace(FileMgrContainerConn container,long kb) {
-    //     this.tasks.addTask(new );
+
+    // private boolean RequestStorageSpace(FileMgrContainerConn container,long kb) {
+    // this.tasks.addTask(new );
     // }
-
-
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException {
         LoadBalancer = new ServerSocket(port);

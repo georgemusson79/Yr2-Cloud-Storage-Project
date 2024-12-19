@@ -4,5 +4,6 @@ public enum Status {
     NOT_STARTED,
     COMPLETE,
     FAILED,
-    PROCESSING
+    PROCESSING,
+    WAITING
 }

@@ -1,8 +1,9 @@
 package sys_software_project;
 
 import java.io.IOException;
+import java.io.Serializable;
 
-public class SharedData {
+public class SharedData implements Serializable {
     protected Object obj;
     protected boolean valueChanged = false;
 

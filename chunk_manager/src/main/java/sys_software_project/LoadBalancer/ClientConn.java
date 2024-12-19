@@ -6,14 +6,12 @@ import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
-
 //link to the client that the load balancer holds
 
 public class ClientConn extends Connection {
 
     private LoadBalancer loadBalancer;
     private Task currentTask = null;
-
 
     public ClientConn(Socket dest, LoadBalancer loadBalancer) {
         super(dest);
@@ -28,17 +26,17 @@ public class ClientConn extends Connection {
             case UPLOAD_FILE:
                 try {
                     FileUploadRequest req = (FileUploadRequest) p.data;
-                    this.loadBalancer.handleFileUploadRequest(req);
+                    this.loadBalancer.handleFileUploadRequest(req, this);
                     System.out.println("done");
                 } catch (ClassCastException e) {
                     System.out.println("data is not of the correct type");
                 }
-                
+
                 break;
             case DOWNLOAD_FILE:
 
                 break;
-        
+
             default:
                 break;
         }
@@ -50,14 +48,14 @@ public class ClientConn extends Connection {
     }
 
     public boolean setTask(Task t) {
-        if (this.currentTask == null || this.currentTask.status == Status.COMPLETE) {
+        if (this.currentTask == null || this.currentTask.getStatus() == Status.COMPLETE) {
             this.currentTask = t;
             return true;
         }
 
         return false;
     }
-    
+
     public Task getTask() {
         return this.currentTask;
     }

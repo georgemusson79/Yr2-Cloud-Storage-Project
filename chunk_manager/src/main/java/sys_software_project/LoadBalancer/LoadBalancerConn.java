@@ -3,6 +3,7 @@ package sys_software_project.LoadBalancer;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketException;
+import java.util.HashMap;
 
 import sys_software_project.PacketType;
 
@@ -41,12 +42,16 @@ public class LoadBalancerConn extends Connection {
                 break;
             case UPLOAD_FILE:
                 break;
+            case TASK_RESPONSE:
+                DataWithID data = (DataWithID) p.data;
+                c.tasks.getTask(data.ID).sendResponse(data.data);
+
             default:
                 break;
 
         }
     }
-    
+
     @Override
     protected void manageConnection() throws IOException {
         while (running && valid) {
@@ -67,7 +72,6 @@ public class LoadBalancerConn extends Connection {
         }
     }
 
-
     public void handlePacketAsFileManager(Packet p) {
         FileManagerContainer c = (FileManagerContainer) client;
         switch (p.getRequestType()) {
@@ -75,7 +79,7 @@ public class LoadBalancerConn extends Connection {
                 break;
             case ASSIGN_ID:
                 c.ID = (int) p.data;
-                System.out.println("Assigned ID of "+c.ID);
+                System.out.println("Assigned ID of " + c.ID);
                 break;
             case DISCONNECT:
                 break;
@@ -94,11 +98,10 @@ public class LoadBalancerConn extends Connection {
             case ALLOCATE_SPACE:
                 DataWithID dataWithID = (DataWithID) p.data;
                 int taskID = (int) dataWithID.ID;
-                long kb=(long) dataWithID.data;
+                long kb = (long) dataWithID.data;
                 c.allocateSpace(kb, taskID);
                 break;
 
-                
             default:
                 break;
 
