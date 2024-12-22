@@ -7,20 +7,29 @@ import java.util.ArrayList;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
-public class TaskList extends Thread {
+public class TaskList implements Runnable {
     private Task currentRunningTask = null;
     private ArrayList<Task> tasks = new ArrayList<>();
     private TaskListener listener;
 
     private boolean async = true;
 
+    public void sendResponse(DataWithID data) {
+        int taskToUpdate = data.ID;
+        Object rawData = data.data;
+        Task t = this.getTask(taskToUpdate);
+        if (t != null)
+            t.sendResponse(rawData);
+        else
+            throw new ArrayIndexOutOfBoundsException("task not found");
+    }
+
     public synchronized void addTask(Task t) {
         boolean isEmpty = tasks.isEmpty();
         t.taskID = tasks.size();
         tasks.add(t);
 
-        if (isEmpty)
-            this.start();
+        if (isEmpty) new Thread(this).start();
 
     }
 
@@ -40,8 +49,7 @@ public class TaskList extends Thread {
         if (!tasks.isEmpty()) {
             // TODO: add multiple ways of getting next task, currently only fcfs
             this.currentRunningTask = tasks.get(0);
-            if (this.async)
-                this.listener = new TaskListener(this, currentRunningTask);
+            if (this.async) this.listener = new TaskListener(this, currentRunningTask);
             this.currentRunningTask.begin(this.async);
         }
     }
@@ -50,7 +58,8 @@ public class TaskList extends Thread {
         while (!tasks.isEmpty()) {
             try {
                 this.doNextTask();
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 // TODO Auto-generated catch block
                 e.printStackTrace();
             }

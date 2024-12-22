@@ -22,12 +22,15 @@ public class LoadBalancerConn extends Connection {
         Client c = (Client) client;
 
         switch (p.getRequestType()) {
+        case DEBUG:
+            System.out.println("DEBUG: recieved packet");
+            break;
         case ACCEPT:
 
             break;
         case ASSIGN_ID:
-            c.ID = (int) p.data;
             System.out.println("Assigned ID of " + c.ID);
+            c.init((int) p.data);
             break;
         case DISCONNECT:
             break;
@@ -45,7 +48,7 @@ public class LoadBalancerConn extends Connection {
             break;
         case TASK_RESPONSE:
             DataWithID data = (DataWithID) p.data;
-            c.tasks.getTask(data.ID).sendResponse(data.data);
+            c.tasks.sendResponse(data);
 
         default:
             break;
@@ -55,12 +58,12 @@ public class LoadBalancerConn extends Connection {
 
     @Override
     protected void manageConnection() throws IOException {
-        while (running && valid) {
+        while (running) {
 
             try {
                 Packet p = this.recvPacket();
                 if (p.getRequestType() == PacketType.DISCONNECT) {
-                    running = false;
+                    // running = false;
                 }
                 else {
                     this.handlePacket(p);
@@ -68,11 +71,13 @@ public class LoadBalancerConn extends Connection {
 
             }
             catch (SocketException e) {
-                running = false;
+                // running = false;
                 System.out.println("disconnected");
             }
 
         }
+
+        System.out.println("shitass");
     }
 
     public void handlePacketAsFileManager(Packet p) throws IOException {
@@ -81,6 +86,12 @@ public class LoadBalancerConn extends Connection {
         if (p.getRequestType() == PacketType.ASSIGN_ID) {
             c.ID = (int) p.data;
             System.out.println("Assigned ID of " + c.ID);
+            return;
+        }
+
+        if (p.getRequestType() == PacketType.DEBUG) {
+
+            System.out.println("DEBUG: recieved packet");
             return;
         }
 
@@ -114,7 +125,7 @@ public class LoadBalancerConn extends Connection {
             c.allocateSpace(kb, taskID, userID);
             break;
         case UPLOAD_FILE_CHUNK:
-            Chunk uploadChunk = (Chunk) data.get("Chunk");
+            Chunk uploadChunk = (Chunk) data.get("chunk");
             c.uploadFileChunk(uploadChunk, userID, taskID);
             break;
 
@@ -127,6 +138,7 @@ public class LoadBalancerConn extends Connection {
     @Override
     public void handlePacket(Packet p) throws IOException {
         switch (this.client.getClientType()) {
+
         case END_USER:
             this.handlePacketAsEndUser(p);
             break;

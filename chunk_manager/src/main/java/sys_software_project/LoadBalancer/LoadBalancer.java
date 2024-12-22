@@ -1,6 +1,7 @@
 package sys_software_project.LoadBalancer;
 
 import java.io.IOException;
+import java.lang.reflect.Array;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.rmi.UnknownHostException;
@@ -72,11 +73,20 @@ public class LoadBalancer {
     }
 
     public void handleTaskResponse(DataWithID data) {
-        int taskToUpdate = data.ID;
-        Object rawData = data.data;
-        Task t = this.tasks.getTask(taskToUpdate);
-        t.sendResponse(rawData);
+        this.tasks.sendResponse(data);
+    }
 
+    public synchronized void allocateFileContainerToUser(int userID, FileMgrContainerConn fc) {
+        FileMgrContainerConn[] containers = { fc };
+        if (!this.userAllowedFileConns.containsKey(userID)) {
+            this.userAllowedFileConns.put(userID, containers);
+        }
+
+        else {
+            containers = new FileMgrContainerConn[this.userAllowedFileConns.get(userID).length + 1];
+            System.arraycopy(this.userAllowedFileConns.get(userID), 0, containers, 0, this.userAllowedFileConns.get(userID).length);
+            containers[containers.length - 1] = fc;
+        }
     }
 
     public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
@@ -84,16 +94,16 @@ public class LoadBalancer {
         // TODO handle file upload request from user
         // TODO make work for multiple containers
         // TODO error handling if no continer
-        Task t = new RequestStorageSpace(req, this.fileManagerContainers.get(0), client);
+        Task t = new RequestStorageSpace(req, this.fileManagerContainers.get(0), client, this);
         this.tasks.addTask(t);
         // t.begin(false);
 
     }
 
-    public void handleFileChunkUpload(Chunk chunk, ClientConn client) {
+    public void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) {
         FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.userID);
         // TODO handle if no fileconns allowed
-        FileUpload t = new FileUpload(client.userID, chunk, fileConns);
+        FileUpload t = new FileUpload(client.userID, chunk, fileConns, client, clientTaskID);
         this.tasks.addTask(t);
     }
 

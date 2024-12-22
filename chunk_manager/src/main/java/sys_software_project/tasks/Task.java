@@ -2,7 +2,9 @@ package sys_software_project.tasks;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.concurrent.ExecutionException;
 
 import sys_software_project.client.Status;
 
@@ -46,15 +48,10 @@ public abstract class Task extends Thread {
     }
 
     public void run() {
-        try {
-            this.doTask();
-        } catch (InterruptedException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
+        this.doTask();
     }
 
-    public abstract void doTask() throws InterruptedException;
+    public abstract void doTask();
 
     public void begin(boolean async) throws InterruptedException {
         this.setStatus(Status.PROCESSING);

@@ -8,22 +8,25 @@ import sys_software_project.SharedData;
 import sys_software_project.LoadBalancer.ClientConn;
 import sys_software_project.LoadBalancer.DataWithID;
 import sys_software_project.LoadBalancer.FileMgrContainerConn;
+import sys_software_project.LoadBalancer.LoadBalancer;
 import sys_software_project.LoadBalancer.Packet;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 
 public class RequestStorageSpace extends Task {
     private FileMgrContainerConn fileContainer;
+    private LoadBalancer lb;
     private long kb;
     private CompletableFuture<Object> completableFuture = new CompletableFuture<>();
     private ClientConn client;
     int clientTaskID;
 
-    public RequestStorageSpace(FileUploadRequest request, FileMgrContainerConn fileContainer, ClientConn client) {
+    public RequestStorageSpace(FileUploadRequest request, FileMgrContainerConn fileContainer, ClientConn client, LoadBalancer lb) {
         this.fileContainer = fileContainer;
         this.kb = request.fileSz;
         this.client = client;
         clientTaskID = request.clientTaskID;
+        this.lb = lb;
     }
 
     public void doTask() {
@@ -39,6 +42,7 @@ public class RequestStorageSpace extends Task {
             data.put("responseKind", PacketType.ALLOCATE_SPACE);
             data.put("data", response);
             System.out.println("got response: " + response);
+            this.lb.allocateFileContainerToUser(this.client.userID, fileContainer);
             this.client.sendData(new Packet(new DataWithID(data, taskID), PacketType.TASK_RESPONSE));
             this.setStatus(Status.COMPLETE);
         });

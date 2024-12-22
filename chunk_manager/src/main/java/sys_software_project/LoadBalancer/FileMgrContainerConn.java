@@ -14,7 +14,6 @@ public class FileMgrContainerConn extends Connection {
 
     private LoadBalancer loadBalancer;
 
-
     public FileMgrContainerConn(Socket dest, LoadBalancer loadBalancer) {
         super(dest);
         this.loadBalancer = loadBalancer;
@@ -28,34 +27,37 @@ public class FileMgrContainerConn extends Connection {
     @Override
     public void handlePacket(Packet p) {
         switch (p.getRequestType()) {
-            case ACCEPT:
-                break;
-            case ALLOCATE_SPACE:
-                break;
-            case ASSIGN_ID:
-                break;
-            case DISCONNECT:
-                break;
-            case DOWNLOAD_FILE:
-                break;
-            case IDENTIFY:
-                break;
-            case INVALID_RESPONSE:
-                break;
-            case NULL:
-                break;
-            case REJECT:
-                break;
-            case UPLOAD_FILE:
-                break;
-            case TASK_RESPONSE:
-                loadBalancer.handleTaskResponse((DataWithID)p.data);
-                break;
-            default:
-                break;
-            
+        case DEBUG:
+            System.out.println("DEBUG: recieved packet");
+            break;
+        case ACCEPT:
+            break;
+        case ALLOCATE_SPACE:
+            break;
+        case ASSIGN_ID:
+            break;
+        case DISCONNECT:
+            break;
+        case DOWNLOAD_FILE:
+            break;
+        case IDENTIFY:
+            break;
+        case INVALID_RESPONSE:
+            break;
+        case NULL:
+            break;
+        case REJECT:
+            break;
+        case UPLOAD_FILE:
+            break;
+        case TASK_RESPONSE:
+            loadBalancer.handleTaskResponse((DataWithID) p.data);
+            break;
+        default:
+            break;
+
         }
-        
+
     }
 
 }

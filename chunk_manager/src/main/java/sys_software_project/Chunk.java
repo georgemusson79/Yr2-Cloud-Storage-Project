@@ -65,7 +65,14 @@ public class Chunk implements Serializable {
 
     public boolean writeChunk(String directory) throws FileNotFoundException, IOException {
         if (this.totalChunks == 0) return false;
-        File f = new File(directory + this.fileName + index + ".chunk");
+        String chunkPath = directory + this.fileName + index + ".chunk";
+        File f = new File(chunkPath);
+
+        File parentDir = f.getParentFile();
+        if (!parentDir.exists()) {
+            parentDir.mkdirs();
+            f.createNewFile();
+        }
         ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(f));
         oos.writeObject(this);
         oos.close();

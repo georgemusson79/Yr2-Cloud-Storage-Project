@@ -3,6 +3,7 @@ package sys_software_project.LoadBalancer;
 import java.net.Socket;
 
 import sys_software_project.Chunk;
+import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.FileUpload;
@@ -24,6 +25,7 @@ public class ClientConn extends Connection {
     public void handlePacket(Packet p) {
 
         System.out.println(p.getRequestType());
+
         switch (p.getRequestType()) {
         case UPLOAD_FILE:
             try {
@@ -37,8 +39,10 @@ public class ClientConn extends Connection {
 
             break;
         case UPLOAD_FILE_CHUNK:
-            Chunk chunk = (Chunk) p.data;
-            this.loadBalancer.handleFileChunkUpload(chunk, this);
+            DataWithID dataWithID = (DataWithID) p.data;
+            int taskID = (int) dataWithID.ID;
+            Chunk chunk = (Chunk) dataWithID.data;
+            this.loadBalancer.handleFileChunkUpload(chunk, this, taskID);
             break;
         case DOWNLOAD_FILE:
 
