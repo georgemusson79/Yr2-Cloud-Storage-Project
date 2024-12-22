@@ -14,7 +14,7 @@ import sys_software_project.tasks.Task;
 public final class Client implements ConnectsToLoadBalancer {
 
     private Socket socket;
-    public TaskList tasks = new TaskList(false);
+    public TaskList tasks = new TaskList(true);
     public LoadBalancerConn LoadBalancer;
     public int ID;
 
@@ -35,13 +35,15 @@ public final class Client implements ConnectsToLoadBalancer {
             this.LoadBalancer = new LoadBalancerConn(socket, this);
             this.LoadBalancer.sendData(new Packet(this.getClientType(), PacketType.IDENTIFY));
             this.LoadBalancer.start();
-        } catch (UnknownHostException e) {
+        }
+        catch (UnknownHostException e) {
             System.out.println(e);
         }
     }
 
     public void uploadFile() {
         this.tasks.addTask(new ClientUploadFile(this));
+
     }
 
     @Override

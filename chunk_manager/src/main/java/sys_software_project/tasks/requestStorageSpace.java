@@ -1,6 +1,7 @@
 package sys_software_project.tasks;
 
 import java.util.HashMap;
+import java.util.concurrent.CompletableFuture;
 
 import sys_software_project.PacketType;
 import sys_software_project.SharedData;
@@ -14,8 +15,7 @@ import sys_software_project.client.Status;
 public class RequestStorageSpace extends Task {
     private FileMgrContainerConn fileContainer;
     private long kb;
-    public SharedData response = new SharedData(false);
-    private boolean alreadyRecievedResponse = false;
+    private CompletableFuture<Object> completableFuture = new CompletableFuture<>();
     private ClientConn client;
     int clientTaskID;
 
@@ -27,34 +27,26 @@ public class RequestStorageSpace extends Task {
     }
 
     public void doTask() {
+
         fileContainer.sendData(new Packet(new DataWithID(this.kb, this.taskID), PacketType.ALLOCATE_SPACE));
-
-        try {
-            // //pause until response from file container is recieved if response hasnt
-            // already been recieved
-            if (!this.alreadyRecievedResponse)
-                response.waitForUpdate();
-
-            System.out.println("got response: " + this.response.get());
+        this.setStatus(Status.WAITING);
+        this.completableFuture.thenAccept((response) -> {
             HashMap<String, Object> data = new HashMap<>();
             data.put("responseKind", PacketType.ALLOCATE_SPACE);
             data.put("data", response);
+            System.out.println("got response: " + response);
             this.client.sendData(new Packet(new DataWithID(data, taskID), PacketType.TASK_RESPONSE));
             this.setStatus(Status.COMPLETE);
-
-        } catch (InterruptedException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
+        });
 
     }
 
     @Override
+    // called by another thread causes the task to continue
     public void sendResponse(Object data) {
 
         System.out.printf("here\n");
-        this.response.set(data);
-        this.alreadyRecievedResponse = true;
+        this.completableFuture.complete(data);
 
     }
 }
