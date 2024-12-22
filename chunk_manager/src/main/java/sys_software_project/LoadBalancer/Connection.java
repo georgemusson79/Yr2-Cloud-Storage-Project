@@ -31,7 +31,8 @@ public class Connection extends Thread {
             this.writer.write(data);
             this.writer.flush();
             return true;
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             return false;
         }
     }
@@ -45,7 +46,8 @@ public class Connection extends Thread {
             this.oos.writeObject(p);
             this.oos.flush();
             return true;
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             e.printStackTrace();
             return false;
         }
@@ -55,9 +57,11 @@ public class Connection extends Thread {
         try {
             Object obj = this.objectInputStream.readObject();
             return (Packet) obj;
-        } catch (ClassNotFoundException | StreamCorruptedException e) {
+        }
+        catch (ClassNotFoundException | StreamCorruptedException e) {
             return new Packet("", PacketType.NULL);
-        } catch (EOFException e) {
+        }
+        catch (EOFException e) {
             return new Packet(null, PacketType.DISCONNECT);
         }
     }
@@ -87,11 +91,13 @@ public class Connection extends Thread {
                 Packet p = this.recvPacket();
                 if (p.getRequestType() == PacketType.DISCONNECT) {
                     running = false;
-                } else {
+                }
+                else {
                     this.handlePacket(p);
                 }
 
-            } catch (SocketException e) {
+            }
+            catch (SocketException e) {
                 running = false;
                 System.out.println("disconnected");
             }
@@ -105,18 +111,19 @@ public class Connection extends Thread {
         try {
             this.os = this.destination.getOutputStream();
             this.destination.setKeepAlive(true);
-            //this.writer = new DataOutputStream(os);
+            // this.writer = new DataOutputStream(os);
             this.oos = new ObjectOutputStream(this.os);
             this.oos.flush();
             this.inputStream = this.destination.getInputStream();
             this.objectInputStream = new ObjectInputStream(this.inputStream);
 
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             e.printStackTrace();
         }
     }
 
-    public void handlePacket(Packet p) {
+    public void handlePacket(Packet p) throws IOException {
         // TODO update handlePacket
 
     }
@@ -137,8 +144,9 @@ public class Connection extends Thread {
     public void run() {
         try {
             this.manageConnection();
-        } catch (IOException e) {
-  
+        }
+        catch (IOException e) {
+
             e.printStackTrace();
         }
 

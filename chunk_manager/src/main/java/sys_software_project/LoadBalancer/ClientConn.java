@@ -2,14 +2,16 @@ package sys_software_project.LoadBalancer;
 
 import java.net.Socket;
 
+import sys_software_project.Chunk;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
+import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.Task;
 
 //link to the client that the load balancer holds
 
 public class ClientConn extends Connection {
-
+    public int userID;
     private LoadBalancer loadBalancer;
     private Task currentTask = null;
 
@@ -23,22 +25,27 @@ public class ClientConn extends Connection {
 
         System.out.println(p.getRequestType());
         switch (p.getRequestType()) {
-            case UPLOAD_FILE:
-                try {
-                    FileUploadRequest req = (FileUploadRequest) p.data;
-                    this.loadBalancer.handleFileUploadRequest(req, this);
-                    System.out.println("done");
-                } catch (ClassCastException e) {
-                    System.out.println("data is not of the correct type");
-                }
+        case UPLOAD_FILE:
+            try {
+                FileUploadRequest req = (FileUploadRequest) p.data;
+                this.loadBalancer.handleFileUploadRequest(req, this);
+                System.out.println("done");
+            }
+            catch (ClassCastException e) {
+                System.out.println("data is not of the correct type");
+            }
 
-                break;
-            case DOWNLOAD_FILE:
+            break;
+        case UPLOAD_FILE_CHUNK:
+            Chunk chunk = (Chunk) p.data;
+            this.loadBalancer.handleFileChunkUpload(chunk, this);
+            break;
+        case DOWNLOAD_FILE:
 
-                break;
+            break;
 
-            default:
-                break;
+        default:
+            break;
         }
     }
 

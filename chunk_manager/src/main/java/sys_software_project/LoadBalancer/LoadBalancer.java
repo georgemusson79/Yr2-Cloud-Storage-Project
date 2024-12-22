@@ -5,10 +5,13 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.rmi.UnknownHostException;
 import java.util.ArrayList;
+import java.util.HashMap;
 
+import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
+import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.RequestStorageSpace;
 import sys_software_project.tasks.Task;
 
@@ -23,6 +26,7 @@ public class LoadBalancer {
         LoadBalancer s = new LoadBalancer(50);
     }
 
+    private HashMap<Integer, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
     private final ServerSocket LoadBalancer;
     private TaskList tasks = new TaskList();
     public ArrayList<FileMgrContainerConn> fileManagerContainers = new ArrayList<>();
@@ -35,29 +39,31 @@ public class LoadBalancer {
         if (p.getRequestType() == PacketType.IDENTIFY) {
             if (p.data == null) {
                 System.out.println("Unable to connect to client because data was null");
-            } else {
+            }
+            else {
                 ClientType data = (ClientType) p.data;
                 System.out.println(data);
 
                 switch (data) {
 
-                    // identifies what kind of client has connected and assigns them an id number
-                    // and thread to listen to them on
-                    case ClientType.END_USER:
-                        ClientConn clientConn = new ClientConn(c, this);
-                        connections.add(clientConn);
-                        clientConn.start();
-                        clientConn.sendData(new Packet(this.endUserIDCount, PacketType.ASSIGN_ID));
-                        this.endUserIDCount++;
-                        break;
+                // identifies what kind of client has connected and assigns them an id number
+                // and thread to listen to them on
+                case ClientType.END_USER:
+                    ClientConn clientConn = new ClientConn(c, this);
+                    connections.add(clientConn);
+                    clientConn.start();
+                    clientConn.sendData(new Packet(this.endUserIDCount, PacketType.ASSIGN_ID));
+                    clientConn.userID = this.endUserIDCount;
+                    this.endUserIDCount++;
+                    break;
 
-                    case ClientType.FILE_MANAGER:
-                        FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this);
-                        fileManagerContainers.add(fileConn);
-                        fileConn.start();
-                        fileConn.sendData(new Packet(this.fileMgrIDCount, PacketType.ASSIGN_ID));
-                        this.fileMgrIDCount++;
-                        break;
+                case ClientType.FILE_MANAGER:
+                    FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this);
+                    fileManagerContainers.add(fileConn);
+                    fileConn.start();
+                    fileConn.sendData(new Packet(this.fileMgrIDCount, PacketType.ASSIGN_ID));
+                    this.fileMgrIDCount++;
+                    break;
                 }
             }
 
@@ -82,6 +88,13 @@ public class LoadBalancer {
         this.tasks.addTask(t);
         // t.begin(false);
 
+    }
+
+    public void handleFileChunkUpload(Chunk chunk, ClientConn client) {
+        FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.userID);
+        // TODO handle if no fileconns allowed
+        FileUpload t = new FileUpload(client.userID, chunk, fileConns);
+        this.tasks.addTask(t);
     }
 
     // private boolean RequestStorageSpace(FileMgrContainerConn container,long kb) {

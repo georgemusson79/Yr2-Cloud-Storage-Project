@@ -27,8 +27,12 @@ public class RequestStorageSpace extends Task {
     }
 
     public void doTask() {
+        HashMap<String, Object> dataToSend = new HashMap<>();
+        dataToSend.put("taskID", this.taskID);
+        dataToSend.put("userID", this.client.userID);
+        dataToSend.put("kb", this.kb);
 
-        fileContainer.sendData(new Packet(new DataWithID(this.kb, this.taskID), PacketType.ALLOCATE_SPACE));
+        fileContainer.sendData(new Packet(dataToSend, PacketType.ALLOCATE_SPACE));
         this.setStatus(Status.WAITING);
         this.completableFuture.thenAccept((response) -> {
             HashMap<String, Object> data = new HashMap<>();
