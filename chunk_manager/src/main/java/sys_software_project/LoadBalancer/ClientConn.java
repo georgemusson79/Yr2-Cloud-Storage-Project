@@ -1,6 +1,7 @@
 package sys_software_project.LoadBalancer;
 
 import java.net.Socket;
+import java.util.HashMap;
 
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
@@ -25,6 +26,8 @@ public class ClientConn extends Connection {
     public void handlePacket(Packet p) {
 
         System.out.println(p.getRequestType());
+        DataWithID dataWithID;
+        int taskID;
 
         switch (p.getRequestType()) {
         case UPLOAD_FILE:
@@ -39,15 +42,20 @@ public class ClientConn extends Connection {
 
             break;
         case UPLOAD_FILE_CHUNK:
-            DataWithID dataWithID = (DataWithID) p.data;
-            int taskID = (int) dataWithID.ID;
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
             Chunk chunk = (Chunk) dataWithID.data;
             this.loadBalancer.handleFileChunkUpload(chunk, this, taskID);
             break;
         case DOWNLOAD_FILE:
 
             break;
-
+        case ADD_USER:
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
+            HashMap<String, Object> dataHashMap = (HashMap) dataWithID.data;
+            this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), false, this, taskID);
+            break;
         default:
             break;
         }

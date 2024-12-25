@@ -5,13 +5,16 @@ import java.lang.reflect.Array;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.rmi.UnknownHostException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
+import sys_software_project.SQL.Database;
 import sys_software_project.client.FileUploadRequest;
+import sys_software_project.tasks.AddUserToDB;
 import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.RequestStorageSpace;
 import sys_software_project.tasks.Task;
@@ -22,7 +25,7 @@ public class LoadBalancer {
     private int fileMgrIDCount = 0;
 
     @SuppressWarnings("unused")
-    public static void main(String[] args) throws IOException, ClassNotFoundException {
+    public static void main(String[] args) throws IOException, ClassNotFoundException, SQLException {
 
         LoadBalancer s = new LoadBalancer(50);
     }
@@ -33,6 +36,10 @@ public class LoadBalancer {
     public ArrayList<FileMgrContainerConn> fileManagerContainers = new ArrayList<>();
     public ArrayList<ClientConn> connections = new ArrayList<>();
     public boolean running = true;
+    private String username = "cwk";
+    private String password = "password";
+    private String url = "jdbc:mysql://localhost:3306/FileServer";
+    public Database db;
 
     private void _handleInitialConnection(Socket s) throws IOException, ClassNotFoundException {
         Connection c = new Connection(s);
@@ -70,6 +77,10 @@ public class LoadBalancer {
 
         }
 
+    }
+
+    public void addUser(String username, String password, boolean isAdmin, ClientConn client, int clientTaskID) {
+        this.tasks.addTask(new AddUserToDB(db, username, password, isAdmin, client, clientTaskID));
     }
 
     public void handleTaskResponse(DataWithID data) {
@@ -111,9 +122,12 @@ public class LoadBalancer {
     // this.tasks.addTask(new );
     // }
 
-    LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException {
+    LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
         LoadBalancer = new ServerSocket(port);
         System.out.println("LoadBalancer started");
+
+        this.db = new Database(url, username, password, false);
+
         while (running) {
             Socket s = LoadBalancer.accept();
             this._handleInitialConnection(s);

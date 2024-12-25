@@ -96,9 +96,15 @@ public class Database {
 
     }
 
-    public boolean addUser(String username, String passwordHash, String salt, boolean isAdmin) throws SQLException {
+    public boolean addUser(String username, String passwordHash, String salt, boolean isAdmin) {
         List<Pair<DataType, Object>> args = List.of(new Pair<DataType, Object>(DataType.TEXT, username), new Pair<DataType, Object>(DataType.TEXT, passwordHash), new Pair<DataType, Object>(DataType.TEXT, salt), new Pair<DataType, Object>(DataType.BOOLEAN, isAdmin));
-        return this.insertInto("user", args, true);
+        try {
+            this.insertInto("user", args, false);
+        }
+        catch (SQLException e) {
+            return false;
+        }
+        return true;
 
     }
 
@@ -116,7 +122,7 @@ public class Database {
 
     void init() throws SQLException {
         this.resetDB();
-        String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(20),isAdmin BOOLEAN)";
+        String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(16),isAdmin BOOLEAN)";
         this.executeSQL(sql1);
         String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk TEXT, FilePath TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username))";
         this.executeSQL(sql2);
@@ -128,9 +134,9 @@ public class Database {
         stmt.executeUpdate();
     }
 
-    Database(String url, String username, String password) throws SQLException {
+    public Database(String url, String username, String password, boolean init) throws SQLException {
         this.db = DriverManager.getConnection(url, username, password);
-        this.init();
+        if (init) this.init();
 
     }
 
@@ -138,7 +144,7 @@ public class Database {
         String username = "cwk";
         String password = "password";
         String url = "jdbc:mysql://localhost:3306/FileServer";
-        Database db = new Database(url, username, password);
+        // Database db = new Database(url, username, password);
 
     }
 }
