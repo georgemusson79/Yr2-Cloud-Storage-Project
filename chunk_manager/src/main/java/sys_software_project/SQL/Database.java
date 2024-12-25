@@ -1,0 +1,144 @@
+package sys_software_project.SQL;
+
+import java.sql.Array;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class Database {
+
+    private Connection db;
+    String userTable = "User";
+    String userOwnedFilesTable = "OwnedFiles";
+
+    ResultSet executeSQL(String SQL) throws SQLException {
+        Statement stmt = db.createStatement();
+        boolean hasResultSet = stmt.execute(SQL);
+        if (hasResultSet)
+            return stmt.getResultSet();
+        else
+            return null;
+
+    }
+
+    private void bindValues(PreparedStatement stmt, List<Pair<DataType, Object>> typeAndValue, int startingPlaceholder) throws SQLException {
+        for (int i = 0; i < typeAndValue.size(); i++) {
+            Pair<DataType, Object> entry = typeAndValue.get(i);
+            DataType dataType = entry.first;
+            Object value = entry.second;
+
+            switch (dataType) {
+            case INT:
+                stmt.setInt(startingPlaceholder + i + 1, (Integer) value);
+                break;
+            case TEXT:
+                stmt.setString(startingPlaceholder + i + 1, (String) value);
+                break;
+            case BOOLEAN:
+                stmt.setBoolean(startingPlaceholder + i + 1, (boolean) value);
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported data type");
+            }
+        }
+    }
+
+    public boolean insertInto(String tableName, List<Pair<DataType, Object>> typeAndValue, boolean replaceIfExists) throws SQLException {
+        if (typeAndValue.size() == 0) return false;
+
+        DatabaseMetaData metadata = this.db.getMetaData();
+        ResultSet cols = metadata.getColumns(null, null, tableName, null);
+        ArrayList<String> columns = new ArrayList<>();
+        while (cols.next()) columns.add(cols.getString("COLUMN_NAME"));
+
+        // Prepare placeholders for the VALUES part of the SQL query
+        StringBuilder values = new StringBuilder("(");
+        for (int i = 0; i < typeAndValue.size(); i++) {
+            values.append("?");
+            if (i != typeAndValue.size() - 1) {
+                values.append(",");
+            }
+        }
+        values.append(")");
+
+        // Create the full SQL INSERT query
+        String SQL = "INSERT INTO " + tableName + " VALUES" + values;
+        String onduplicate = " ON DUPLICATE KEY UPDATE ";
+        for (int i = 0; i < typeAndValue.size(); i++) {
+            onduplicate += new String(columns.get(i) + "=?");
+            if (i < typeAndValue.size() - 1) onduplicate += ",";
+        }
+
+        if (replaceIfExists) SQL += onduplicate;
+
+        PreparedStatement stmt = this.db.prepareStatement(SQL);
+
+        // Bind the values to the PreparedStatement
+        this.bindValues(stmt, typeAndValue, 0);
+        if (replaceIfExists) this.bindValues(stmt, typeAndValue, typeAndValue.size());
+
+        int res = stmt.executeUpdate();
+        return true;
+
+    }
+
+    void resetDB() throws SQLException {
+        this.executeSQL("DROP TABLE IF EXISTS " + userOwnedFilesTable);
+
+        this.executeSQL("DROP TABLE IF EXISTS " + userTable);
+
+    }
+
+    public boolean addUser(String username, String passwordHash, String salt, boolean isAdmin) throws SQLException {
+        List<Pair<DataType, Object>> args = List.of(new Pair<DataType, Object>(DataType.TEXT, username), new Pair<DataType, Object>(DataType.TEXT, passwordHash), new Pair<DataType, Object>(DataType.TEXT, salt), new Pair<DataType, Object>(DataType.BOOLEAN, isAdmin));
+        return this.insertInto("user", args, true);
+
+    }
+
+    public boolean addFile(String username, String pathToFirstChunk, String filePath) throws SQLException {
+        try {
+            List<Pair<DataType, Object>> l = List.of(new Pair<>(DataType.TEXT, username), new Pair<>(DataType.TEXT, pathToFirstChunk), new Pair<>(DataType.TEXT, filePath));
+            return this.insertInto("OwnedFiles", l, true);
+        }
+
+        catch (java.sql.SQLIntegrityConstraintViolationException e) {
+            System.out.println(e);
+            return false;
+        }
+    }
+
+    void init() throws SQLException {
+        this.resetDB();
+        String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(20),isAdmin BOOLEAN)";
+        this.executeSQL(sql1);
+        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk TEXT, FilePath TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username))";
+        this.executeSQL(sql2);
+    }
+
+    void deleteTable() throws SQLException {
+        String sql = "drop table if exists User";
+        PreparedStatement stmt = db.prepareStatement(sql);
+        stmt.executeUpdate();
+    }
+
+    Database(String url, String username, String password) throws SQLException {
+        this.db = DriverManager.getConnection(url, username, password);
+        this.init();
+
+    }
+
+    public static void main(String[] args) throws SQLException {
+        String username = "cwk";
+        String password = "password";
+        String url = "jdbc:mysql://localhost:3306/FileServer";
+        Database db = new Database(url, username, password);
+
+    }
+}

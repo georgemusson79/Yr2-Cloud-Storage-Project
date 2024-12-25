@@ -6,6 +6,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "Database",
+            "request": "launch",
+            "mainClass": "sys_software_project.SQL.Database",
+            "projectName": "chunk_manager"
+        },
+        {
+            "type": "java",
             "name": "LoadBalancer",
             "request": "launch",
             "mainClass": "sys_software_project.LoadBalancer.LoadBalancer",
@@ -15,7 +22,7 @@
             "type": "java",
             "name": "Client",
             "request": "launch",
-            "mainClass": "sys_software_project.LoadBalancer.Client",
+            "mainClass": "sys_software_project.LoadBalancer.Client"
         },
         {
             "type": "java",
