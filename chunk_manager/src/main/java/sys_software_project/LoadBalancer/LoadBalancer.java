@@ -14,14 +14,16 @@ import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.SQL.Database;
 import sys_software_project.client.FileUploadRequest;
+import sys_software_project.client.Status;
 import sys_software_project.tasks.AddUserToDB;
 import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.RequestStorageSpace;
 import sys_software_project.tasks.Task;
+import sys_software_project.tasks.TryLogin;
 
 public class LoadBalancer {
 
-    private int endUserIDCount = 0;
+    private int endsessionIDCount = 0;
     private int fileMgrIDCount = 0;
 
     @SuppressWarnings("unused")
@@ -30,7 +32,7 @@ public class LoadBalancer {
         LoadBalancer s = new LoadBalancer(50);
     }
 
-    private HashMap<Integer, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
+    private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
     private final ServerSocket LoadBalancer;
     private TaskList tasks = new TaskList();
     public ArrayList<FileMgrContainerConn> fileManagerContainers = new ArrayList<>();
@@ -60,9 +62,9 @@ public class LoadBalancer {
                     ClientConn clientConn = new ClientConn(c, this);
                     connections.add(clientConn);
                     clientConn.start();
-                    clientConn.sendData(new Packet(this.endUserIDCount, PacketType.ASSIGN_ID));
-                    clientConn.userID = this.endUserIDCount;
-                    this.endUserIDCount++;
+                    clientConn.sendData(new Packet(this.endsessionIDCount, PacketType.ASSIGN_ID));
+                    clientConn.sessionID = this.endsessionIDCount;
+                    this.endsessionIDCount++;
                     break;
 
                 case ClientType.FILE_MANAGER:
@@ -79,6 +81,10 @@ public class LoadBalancer {
 
     }
 
+    public void tryLogin(String username, String password, int clientTaskID, ClientConn client) {
+        this.tasks.addTask(new TryLogin(db, username, password, client, clientTaskID));
+    }
+
     public void addUser(String username, String password, boolean isAdmin, ClientConn client, int clientTaskID) {
         this.tasks.addTask(new AddUserToDB(db, username, password, isAdmin, client, clientTaskID));
     }
@@ -87,15 +93,15 @@ public class LoadBalancer {
         this.tasks.sendResponse(data);
     }
 
-    public synchronized void allocateFileContainerToUser(int userID, FileMgrContainerConn fc) {
+    public synchronized void allocateFileContainerToUser(String username, FileMgrContainerConn fc) {
         FileMgrContainerConn[] containers = { fc };
-        if (!this.userAllowedFileConns.containsKey(userID)) {
-            this.userAllowedFileConns.put(userID, containers);
+        if (!this.userAllowedFileConns.containsKey(username)) {
+            this.userAllowedFileConns.put(username, containers);
         }
 
         else {
-            containers = new FileMgrContainerConn[this.userAllowedFileConns.get(userID).length + 1];
-            System.arraycopy(this.userAllowedFileConns.get(userID), 0, containers, 0, this.userAllowedFileConns.get(userID).length);
+            containers = new FileMgrContainerConn[this.userAllowedFileConns.get(username).length + 1];
+            System.arraycopy(this.userAllowedFileConns.get(username), 0, containers, 0, this.userAllowedFileConns.get(username).length);
             containers[containers.length - 1] = fc;
         }
     }
@@ -111,10 +117,15 @@ public class LoadBalancer {
 
     }
 
-    public void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) {
-        FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.userID);
+    public void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) throws Exception {
+        FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.username);
         // TODO handle if no fileconns allowed
-        FileUpload t = new FileUpload(client.userID, chunk, fileConns, client, clientTaskID);
+        if (fileConns == null) {
+            System.err.println("no file containers allocated, unable to continue");
+            client.sendData(new Packet(new DataWithID(Status.FAILED, clientTaskID), PacketType.TASK_RESPONSE));
+            return;
+        }
+        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID);
         this.tasks.addTask(t);
     }
 

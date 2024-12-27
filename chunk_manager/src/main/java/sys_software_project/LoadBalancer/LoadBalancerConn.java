@@ -29,7 +29,7 @@ public class LoadBalancerConn extends Connection {
 
             break;
         case ASSIGN_ID:
-            System.out.println("Assigned ID of " + c.ID);
+            System.out.println("Assigned ID of " + c.sessionID);
             c.init((int) p.data);
             break;
         case DISCONNECT:
@@ -77,7 +77,6 @@ public class LoadBalancerConn extends Connection {
 
         }
 
-        System.out.println("shitass");
     }
 
     public void handlePacketAsFileManager(Packet p) throws IOException {
@@ -98,7 +97,7 @@ public class LoadBalancerConn extends Connection {
         HashMap<String, Object> data;
         data = (HashMap) p.data;
         int taskID = (int) data.get("taskID");
-        int userID = (int) data.get("userID");
+        String username = (String) data.get("username");
 
         switch (p.getRequestType()) {
         case ACCEPT:
@@ -122,11 +121,11 @@ public class LoadBalancerConn extends Connection {
 
             long kb = (long) data.get("kb");
 
-            c.allocateSpace(kb, taskID, userID);
+            c.allocateSpace(kb, taskID, username);
             break;
         case UPLOAD_FILE_CHUNK:
             Chunk uploadChunk = (Chunk) data.get("chunk");
-            c.uploadFileChunk(uploadChunk, userID, taskID);
+            c.uploadFileChunk(uploadChunk, username, taskID);
             break;
 
         default:

@@ -2,6 +2,7 @@ package sys_software_project.tasks;
 
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 import sys_software_project.PacketType;
 import sys_software_project.SharedData;
@@ -17,7 +18,7 @@ public class RequestStorageSpace extends Task {
     private FileMgrContainerConn fileContainer;
     private LoadBalancer lb;
     private long kb;
-    private CompletableFuture<Object> completableFuture = new CompletableFuture<>();
+    private CompletableFuture<Boolean> completableFuture = new CompletableFuture<>();
     private ClientConn client;
     int clientTaskID;
 
@@ -32,20 +33,23 @@ public class RequestStorageSpace extends Task {
     public void doTask() {
         HashMap<String, Object> dataToSend = new HashMap<>();
         dataToSend.put("taskID", this.taskID);
-        dataToSend.put("userID", this.client.userID);
+        dataToSend.put("username", this.client.username);
         dataToSend.put("kb", this.kb);
 
         fileContainer.sendData(new Packet(dataToSend, PacketType.ALLOCATE_SPACE));
         this.setStatus(Status.WAITING);
-        this.completableFuture.thenAccept((response) -> {
-            HashMap<String, Object> data = new HashMap<>();
-            data.put("responseKind", PacketType.ALLOCATE_SPACE);
-            data.put("data", response);
-            System.out.println("got response: " + response);
-            this.lb.allocateFileContainerToUser(this.client.userID, fileContainer);
-            this.client.sendData(new Packet(new DataWithID(data, taskID), PacketType.TASK_RESPONSE));
-            this.setStatus(Status.COMPLETE);
-        });
+        boolean response = false;
+        try {
+            response = this.completableFuture.get();
+        }
+        catch (InterruptedException | ExecutionException e) {
+        }
+        HashMap<String, Object> data = new HashMap<>();
+        data.put("responseKind", PacketType.ALLOCATE_SPACE);
+        data.put("data", response);
+        System.out.println("got response: " + response);
+        this.lb.allocateFileContainerToUser(this.client.username, fileContainer);
+        this.client.sendData(new Packet(new DataWithID(data, taskID), PacketType.TASK_RESPONSE));
 
     }
 
@@ -54,7 +58,7 @@ public class RequestStorageSpace extends Task {
     public void sendResponse(Object data) {
 
         System.out.printf("here\n");
-        this.completableFuture.complete(data);
+        this.completableFuture.complete((boolean) data);
 
     }
 }

@@ -46,31 +46,8 @@ public class AddUserToDB extends Task {
         MessageDigest md;
 
         boolean success = false;
-        try {
-            md = MessageDigest.getInstance("SHA-256");
 
-            SecureRandom sr = new SecureRandom();
-            String charSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-            StringBuilder salt = new StringBuilder();
-
-            // generate random char salt
-            for (int i = 0; i < 16; i++) {
-                int index = sr.nextInt(charSet.length());
-                char ch = charSet.charAt(index);
-                salt.append(ch);
-            }
-
-            String passAndSalt = password + salt.toString();
-
-            byte[] passwordBytes = passAndSalt.getBytes();
-            String hash = Base64.getEncoder().encodeToString(md.digest(passwordBytes));
-
-            success = this.database.addUser(username, hash, salt.toString(), this.isAdmin);
-
-        }
-        catch (NoSuchAlgorithmException e) {
-            e.printStackTrace();
-        }
+        success = this.database.addUser(username, password, this.isAdmin);
 
         if (this.responseReciever != null) this.responseReciever.sendData(new Packet(new DataWithID(success, taskID), PacketType.TASK_RESPONSE));
         this.setStatus(Status.COMPLETE);

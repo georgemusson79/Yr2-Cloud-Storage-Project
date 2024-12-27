@@ -13,6 +13,9 @@ public abstract class Task extends Thread {
     private Status status = Status.NOT_STARTED;
     public PropertyChangeSupport support = new PropertyChangeSupport(this);
 
+    // if true this.setStatus(COMPLETE) must be called when the task is finished
+    protected boolean explicitySignalTaskComplete = false;
+
     public abstract void sendResponse(Object data);
 
     public synchronized void pauseTask() throws InterruptedException {
@@ -49,6 +52,7 @@ public abstract class Task extends Thread {
 
     public void run() {
         this.doTask();
+        if (!this.explicitySignalTaskComplete) this.setStatus(Status.COMPLETE);
     }
 
     public abstract void doTask();

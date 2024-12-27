@@ -8,7 +8,10 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import javax.naming.directory.InvalidAttributesException;
+
 import sys_software_project.ClientType;
+import sys_software_project.Json;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
@@ -21,15 +24,18 @@ public final class Client implements ConnectsToLoadBalancer {
     private Socket socket;
     public TaskList tasks = new TaskList(true);
     public LoadBalancerConn LoadBalancer;
-    public int ID;
+    public int sessionID;
+    public String username;
+    public boolean isAdmin;
+    public boolean loggedIn = false;
 
-    private CompletableFuture<Integer> initialiseUserID = new CompletableFuture<>();
+    private CompletableFuture<Integer> initialiseSessionID = new CompletableFuture<>();
 
     public static void main(String[] args) throws IOException, InterruptedException, ExecutionException {
         Thread.sleep(2000);
         Client c = new Client("localhost", 50);
-        // c.uploadFile();
-        c.addUser("bob", "steve");
+        c.login("tmp", "tmp");
+        c.uploadFile();
 
         while (true) {
         }
@@ -89,20 +95,60 @@ public final class Client implements ConnectsToLoadBalancer {
             this.LoadBalancer.start();
 
             this.LoadBalancer.sendData(new Packet(this.getClientType(), PacketType.IDENTIFY));
-            this.ID = initialiseUserID.get();
+            this.sessionID = initialiseSessionID.get();
         }
         catch (UnknownHostException e) {
             System.out.println(e);
         }
+
     }
 
-    public void init(int userID) {
-        this.initialiseUserID.complete(userID);
+    public void init(int sessionID) {
+        this.initialiseSessionID.complete(sessionID);
     }
 
     public void uploadFile() {
         this.tasks.addTask(new ClientUploadFile(this));
 
+    }
+
+    public void login(String username, String password) {
+        ClientTask loginTask = new ClientTask(this) {
+            CompletableFuture<Map<String, Object>> completableFuture = new CompletableFuture<>();
+
+            @Override
+            public void sendResponse(Object data) {
+                Map<String, Object> mapData = (HashMap) data;
+                completableFuture.complete(mapData);
+            }
+
+            @Override
+            public void doTask() {
+                HashMap<String, Object> data = new HashMap<>();
+                data.put("username", username);
+                data.put("password", password);
+                LoadBalancer.sendData(new Packet(new DataWithID(data, taskID), PacketType.LOGIN));
+                try {
+                    Map<String, Object> res = completableFuture.get();
+                    if ((boolean) res.get("success")) {
+                        this.client.loggedIn = true;
+                        System.out.println("Successfully logged in as " + username);
+                        this.client.username = username;
+                        if (res.containsKey("isAdmin")) this.client.isAdmin = (boolean) res.get("isAdmin");
+                    }
+
+                    else {
+                        System.err.println("Unable to login with provided credentials");
+                    }
+                }
+                catch (InterruptedException | ExecutionException e) {
+                }
+
+            }
+
+        };
+
+        this.tasks.addTask(loginTask);
     }
 
     @Override

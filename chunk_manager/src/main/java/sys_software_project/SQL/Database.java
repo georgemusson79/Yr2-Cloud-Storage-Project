@@ -1,5 +1,8 @@
 package sys_software_project.SQL;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.sql.Array;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -9,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -96,8 +100,42 @@ public class Database {
 
     }
 
-    public boolean addUser(String username, String passwordHash, String salt, boolean isAdmin) {
-        List<Pair<DataType, Object>> args = List.of(new Pair<DataType, Object>(DataType.TEXT, username), new Pair<DataType, Object>(DataType.TEXT, passwordHash), new Pair<DataType, Object>(DataType.TEXT, salt), new Pair<DataType, Object>(DataType.BOOLEAN, isAdmin));
+    private String generateSalt(int sz) {
+        SecureRandom sr = new SecureRandom();
+        String charSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        StringBuilder salt = new StringBuilder();
+
+        // generate random char salt
+        for (int i = 0; i < sz; i++) {
+            int index = sr.nextInt(charSet.length());
+            char ch = charSet.charAt(index);
+            salt.append(ch);
+        }
+
+        return salt.toString();
+    }
+
+    private String hashString(String str) {
+        MessageDigest md;
+        try {
+            md = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = str.getBytes();
+            String hash = Base64.getEncoder().encodeToString(md.digest(bytes));
+            return hash;
+        }
+        catch (NoSuchAlgorithmException e) {
+            return "";
+        }
+
+    }
+
+    public boolean addUser(String username, String password, boolean isAdmin) {
+
+        String salt = generateSalt(16);
+        String passAndSalt = password + salt;
+        String hash = this.hashString(passAndSalt);
+
+        List<Pair<DataType, Object>> args = List.of(new Pair<DataType, Object>(DataType.TEXT, username), new Pair<DataType, Object>(DataType.TEXT, hash), new Pair<DataType, Object>(DataType.TEXT, salt), new Pair<DataType, Object>(DataType.BOOLEAN, isAdmin));
         try {
             this.insertInto("user", args, false);
         }
@@ -138,6 +176,34 @@ public class Database {
         this.db = DriverManager.getConnection(url, username, password);
         if (init) this.init();
 
+    }
+
+    public boolean getUserIsAdmin(String username) throws SQLException {
+        String sql = "SELECT * from User where username=? AND isAdmin=1";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, username);
+        ResultSet res = stmt.executeQuery();
+        return res.next();
+    }
+
+    // check if a user exists, will return false if the username or password is
+    // wrong
+    public boolean getUser(String username, String password) throws SQLException {
+        String sql = "SELECT * from User where username=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, username);
+        ResultSet res = stmt.executeQuery();
+        if (res.next() == false) return false;
+
+        String salt = res.getString("Salt");
+        String storedPasswordHash = res.getString("PasswordHash");
+
+        String passAndSalt = password + salt;
+        String passwordHash = this.hashString(passAndSalt);
+
+        if (!passwordHash.equals(storedPasswordHash)) return false;
+
+        return true;
     }
 
     public static void main(String[] args) throws SQLException {

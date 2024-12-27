@@ -77,40 +77,29 @@ public class ClientUploadFile extends ClientTask {
 
     @Override
     public void doTask() {
-        this.client.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.client.ID, "/", 100, this.taskID), PacketType.UPLOAD_FILE));
+        this.client.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.client.username, "/", 100, this.taskID), PacketType.UPLOAD_FILE));
         this.setStatus(Status.WAITING);
 
         // //pause until response from file container is recieved if response hasnt
         // already been recieved
+
         try {
             this.completableFuture.get();
+            this.setStatus(Status.PROCESSING);
+            System.out.println("space allocated");
         }
-        catch (InterruptedException e) {
+        catch (InterruptedException | ExecutionException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();
         }
-        catch (ExecutionException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
+
+        this.completableFuture = new CompletableFuture<>();
         try {
-            this.completableFuture = new CompletableFuture<>();
-            this.uploadFile("C:\\Users\\george\\Pictures\\Screenshots\\Screenshot (11).png");
+            this.uploadFile("C:\\Users\\george\\Pictures\\Screenshots\\Screenshot (239).png");
             this.completableFuture.get();
+
         }
-        catch (ClassNotFoundException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
-        catch (IOException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
-        catch (InterruptedException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
-        catch (ExecutionException e) {
+        catch (ClassNotFoundException | IOException | InterruptedException | ExecutionException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();
         }

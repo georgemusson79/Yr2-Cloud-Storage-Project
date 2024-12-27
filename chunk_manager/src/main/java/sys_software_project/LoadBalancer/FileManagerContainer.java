@@ -23,7 +23,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     private long availableSpaceKB = 10000;
     private String storageDirectory = "C:/Users/george/Documents/comp sci/year2/sys softwarw labs/file_container_storage";
 
-    private HashMap<Integer, Long> reservedMemorySpaces = new HashMap<>();
+    private HashMap<String, Long> reservedMemorySpaces = new HashMap<>();
 
     public FileManagerContainer(String ip, int port) throws IOException {
         this.socket = new Socket(ip, port);
@@ -40,20 +40,20 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         return ClientType.FILE_MANAGER;
     }
 
-    public void allocateSpace(long kb, int taskID, int userID) {
+    public void allocateSpace(long kb, int taskID, String username) {
         boolean success = false;
         if (this.availableSpaceKB - kb >= 0) {
             success = true;
             this.availableSpaceKB -= kb;
-            this.reservedMemorySpaces.put(userID, kb);
+            this.reservedMemorySpaces.put(username, kb);
         }
 
         this.LoadBalancer.sendData(new Packet(new DataWithID(success, taskID), PacketType.TASK_RESPONSE));
 
     }
 
-    public void uploadFileChunk(Chunk chunk, int userID, int taskID) throws IOException {
-        String filedir = this.storageDirectory + "/" + userID + "/";
+    public void uploadFileChunk(Chunk chunk, String username, int taskID) throws IOException {
+        String filedir = this.storageDirectory + "/" + username + "/";
         boolean res;
         try {
             res = chunk.writeChunk(filedir);

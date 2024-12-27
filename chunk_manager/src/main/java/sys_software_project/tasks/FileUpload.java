@@ -15,28 +15,29 @@ import sys_software_project.client.Status;
 
 public class FileUpload extends Task {
     Chunk data;
-    int userID;
+    int sessionID;
     int numResponses = 0;
     int clientTaskID;
     ClientConn client;
     FileMgrContainerConn[] fileConns;
     CompletableFuture<HashMap<String, Object>> awaitResponse = new CompletableFuture<>();
     HashMap<Integer, Boolean> responses = new HashMap<>();
+    private String username;
 
-    public FileUpload(int userID, Chunk data, FileMgrContainerConn[] fileConns, ClientConn client, int clientTaskID) {
-        this.userID = userID;
+    public FileUpload(String username, Chunk data, FileMgrContainerConn[] fileConns, ClientConn client, int clientTaskID) {
+        this.username = username;
         this.fileConns = fileConns;
         this.data = data;
         this.client = client;
         this.clientTaskID = clientTaskID;
+        this.username = client.username;
     }
 
     @Override
     public void doTask() {
         HashMap<String, Object> data = new HashMap<>();
-
         data.put("chunk", this.data);
-        data.put("userID", this.userID);
+        data.put("username", this.username);
         data.put("taskID", this.taskID);
         for (FileMgrContainerConn conn : fileConns) {
             conn.sendData(new Packet(data, PacketType.UPLOAD_FILE_CHUNK));

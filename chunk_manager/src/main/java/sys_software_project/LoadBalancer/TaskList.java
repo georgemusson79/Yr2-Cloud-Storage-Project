@@ -3,14 +3,17 @@ package sys_software_project.LoadBalancer;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
     private Task currentRunningTask = null;
-    private ArrayList<Task> tasks = new ArrayList<>();
+    private HashMap<Integer, Task> tasks = new HashMap<>();
     private TaskListener listener;
+
+    int tasksCount = 0;
 
     private boolean async = true;
 
@@ -25,12 +28,24 @@ public class TaskList implements Runnable {
     }
 
     public synchronized void addTask(Task t) {
-        boolean isEmpty = tasks.isEmpty();
-        t.taskID = tasks.size();
-        tasks.add(t);
 
-        if (isEmpty) new Thread(this).start();
+        synchronized (this) {
+            boolean isEmpty = tasks.isEmpty();
+            t.taskID = tasksCount;
+            tasksCount++;
+            tasks.put(t.taskID, t);
 
+            if (isEmpty) new Thread(this).start();
+        }
+
+    }
+
+    public synchronized void removeCurrentTask() {
+        synchronized (this) {
+            if (this.currentRunningTask == null) return;
+            this.tasks.remove(this.currentRunningTask.taskID);
+            this.currentRunningTask = null;
+        }
     }
 
     public Task getTask(int index) {
@@ -45,10 +60,10 @@ public class TaskList implements Runnable {
         this.async = async;
     }
 
-    public void doNextTask() throws InterruptedException {
+    public synchronized void doNextTask() throws InterruptedException {
         if (!tasks.isEmpty()) {
             // TODO: add multiple ways of getting next task, currently only fcfs
-            this.currentRunningTask = tasks.get(0);
+            this.currentRunningTask = tasks.entrySet().iterator().next().getValue();
             if (this.async) this.listener = new TaskListener(this, currentRunningTask);
             this.currentRunningTask.begin(this.async);
         }
@@ -68,8 +83,8 @@ public class TaskList implements Runnable {
 
                 }
             }
-            this.tasks.remove(currentRunningTask);
-            this.currentRunningTask = null;
+
+            this.removeCurrentTask();
         }
 
         System.out.println("all tasks done");

@@ -13,9 +13,10 @@ import sys_software_project.tasks.Task;
 //link to the client that the load balancer holds
 
 public class ClientConn extends Connection {
-    public int userID;
+    public int sessionID;
     private LoadBalancer loadBalancer;
     private Task currentTask = null;
+    public String username = "";
 
     public ClientConn(Socket dest, LoadBalancer loadBalancer) {
         super(dest);
@@ -28,6 +29,7 @@ public class ClientConn extends Connection {
         System.out.println(p.getRequestType());
         DataWithID dataWithID;
         int taskID;
+        HashMap<String, Object> dataHashMap;
 
         switch (p.getRequestType()) {
         case UPLOAD_FILE:
@@ -45,7 +47,11 @@ public class ClientConn extends Connection {
             dataWithID = (DataWithID) p.data;
             taskID = (int) dataWithID.ID;
             Chunk chunk = (Chunk) dataWithID.data;
-            this.loadBalancer.handleFileChunkUpload(chunk, this, taskID);
+            try {
+                this.loadBalancer.handleFileChunkUpload(chunk, this, taskID);
+            }
+            catch (Exception e) {
+            }
             break;
         case DOWNLOAD_FILE:
 
@@ -53,9 +59,16 @@ public class ClientConn extends Connection {
         case ADD_USER:
             dataWithID = (DataWithID) p.data;
             taskID = (int) dataWithID.ID;
-            HashMap<String, Object> dataHashMap = (HashMap) dataWithID.data;
+            dataHashMap = (HashMap) dataWithID.data;
             this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), false, this, taskID);
             break;
+
+        case LOGIN:
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
+            dataHashMap = (HashMap) dataWithID.data;
+            this.loadBalancer.tryLogin((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), taskID, this);
+
         default:
             break;
         }
