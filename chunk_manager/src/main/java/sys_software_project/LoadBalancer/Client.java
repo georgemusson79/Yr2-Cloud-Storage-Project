@@ -94,7 +94,9 @@ public final class Client implements ConnectsToLoadBalancer {
             this.LoadBalancer = new LoadBalancerConn(socket, this);
             this.LoadBalancer.start();
 
-            this.LoadBalancer.sendData(new Packet(this.getClientType(), PacketType.IDENTIFY));
+            HashMap<String, Object> data = new HashMap<>();
+            data.put("kind", this.getClientType());
+            this.LoadBalancer.sendData(new Packet(data, PacketType.IDENTIFY));
             this.sessionID = initialiseSessionID.get();
         }
         catch (UnknownHostException e) {

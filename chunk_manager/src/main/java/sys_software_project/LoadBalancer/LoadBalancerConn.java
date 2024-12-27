@@ -83,9 +83,19 @@ public class LoadBalancerConn extends Connection {
         FileManagerContainer c = (FileManagerContainer) client;
 
         if (p.getRequestType() == PacketType.ASSIGN_ID) {
-            c.ID = (int) p.data;
-            System.out.println("Assigned ID of " + c.ID);
+
+            HashMap<String, Object> res = (HashMap) p.data;
+            if ((boolean) res.get("success") == false) {
+                System.err.println("Unable to begin file server, name already taken");
+                System.exit(1);
+            }
+
+            else {
+                c.ID = (int) res.get("id");
+                System.out.println("Assigned ID of " + c.ID);
+            }
             return;
+
         }
 
         if (p.getRequestType() == PacketType.DEBUG) {

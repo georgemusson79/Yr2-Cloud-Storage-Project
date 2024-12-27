@@ -2,6 +2,8 @@ package sys_software_project.LoadBalancer;
 
 import java.io.IOException;
 import java.net.Socket;
+import java.sql.SQLException;
+import java.util.HashMap;
 
 //handles all data recieved by the load balancer from the file managers
 
@@ -13,19 +15,24 @@ public class FileMgrContainerConn extends Connection {
     }
 
     private LoadBalancer loadBalancer;
+    public String name;
 
-    public FileMgrContainerConn(Socket dest, LoadBalancer loadBalancer) {
+    public FileMgrContainerConn(Socket dest, LoadBalancer loadBalancer, String name) {
         super(dest);
         this.loadBalancer = loadBalancer;
+        this.name = name;
     }
 
-    public FileMgrContainerConn(Connection c, LoadBalancer loadBalancer) {
+    public FileMgrContainerConn(Connection c, LoadBalancer loadBalancer, String name) {
         super(c);
         this.loadBalancer = loadBalancer;
+        this.name = name;
     }
 
     @Override
     public void handlePacket(Packet p) {
+
+        HashMap<String, Object> mapData;
         switch (p.getRequestType()) {
         case DEBUG:
             System.out.println("DEBUG: recieved packet");
@@ -53,6 +60,18 @@ public class FileMgrContainerConn extends Connection {
         case TASK_RESPONSE:
             loadBalancer.handleTaskResponse((DataWithID) p.data);
             break;
+        case SQL_ADD_USER_FILE:
+            mapData = (HashMap) p.data;
+            String username = (String) mapData.get("username");
+            String serverFilePath = (String) mapData.get("serverFilePath");
+            String userDisplayPath = (String) mapData.get("userDisplayPath");
+
+            try {
+                this.loadBalancer.db.addFile(username, serverFilePath, userDisplayPath);
+            }
+            catch (SQLException e) {
+                e.printStackTrace();
+            }
         default:
             break;
 

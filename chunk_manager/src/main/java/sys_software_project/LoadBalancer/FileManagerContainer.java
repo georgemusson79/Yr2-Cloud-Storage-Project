@@ -15,6 +15,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     private Socket socket;
     private LoadBalancerConn LoadBalancer;
+    public String containerName = "temp";
 
     // TODO make ID persistent if the file container is shut down
     public int ID;
@@ -27,12 +28,13 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     public FileManagerContainer(String ip, int port) throws IOException {
         this.socket = new Socket(ip, port);
-        Packet p = new Packet(ClientType.FILE_MANAGER, PacketType.IDENTIFY);
+        HashMap<String, Object> data = new HashMap<>();
+        data.put("kind", ClientType.FILE_MANAGER);
+        data.put("name", this.containerName);
+        Packet p = new Packet(data, PacketType.IDENTIFY);
         this.LoadBalancer = new LoadBalancerConn(this.socket, this);
-        this.LoadBalancer.sendData(p);
-        System.out.println("connected");
-
         this.LoadBalancer.start();
+        this.LoadBalancer.sendData(p);
     }
 
     @Override
@@ -53,10 +55,19 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     }
 
     public void uploadFileChunk(Chunk chunk, String username, int taskID) throws IOException {
+
+        // TODO: make it so that the user can make their own directories
         String filedir = this.storageDirectory + "/" + username + "/";
         boolean res;
         try {
             res = chunk.writeChunk(filedir);
+            if (chunk.index == 0) {
+                HashMap<String, String> data = new HashMap<>();
+                data.put("serverFilePath", this.containerName + "/" + filedir + chunk.fileName + "0.chunk");
+                data.put("userDisplayPath", chunk.fileName);
+                data.put("username", username);
+                this.LoadBalancer.sendData(new Packet(data, PacketType.SQL_ADD_USER_FILE));
+            }
         }
 
         catch (Exception e) {

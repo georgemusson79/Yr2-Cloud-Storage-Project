@@ -16,6 +16,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
+import org.w3c.dom.Text;
+
 public class Database {
 
     private Connection db;
@@ -162,7 +164,7 @@ public class Database {
         this.resetDB();
         String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(16),isAdmin BOOLEAN)";
         this.executeSQL(sql1);
-        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk TEXT, FilePath TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username))";
+        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
         this.executeSQL(sql2);
     }
 

@@ -51,10 +51,11 @@ public class LoadBalancer {
                 System.out.println("Unable to connect to client because data was null");
             }
             else {
-                ClientType data = (ClientType) p.data;
+                HashMap<String, Object> data = (HashMap) p.data;
+                ClientType type = (ClientType) data.get("kind");
                 System.out.println(data);
 
-                switch (data) {
+                switch (type) {
 
                 // identifies what kind of client has connected and assigns them an id number
                 // and thread to listen to them on
@@ -68,11 +69,28 @@ public class LoadBalancer {
                     break;
 
                 case ClientType.FILE_MANAGER:
-                    FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this);
-                    fileManagerContainers.add(fileConn);
-                    fileConn.start();
-                    fileConn.sendData(new Packet(this.fileMgrIDCount, PacketType.ASSIGN_ID));
-                    this.fileMgrIDCount++;
+                    HashMap<String, Object> response = new HashMap<>();
+
+                    boolean success = true;
+                    int id = -1;
+                    String name = (String) data.get("name");
+                    for (FileMgrContainerConn fileConn : this.fileManagerContainers) {
+                        if (fileConn.name.equals(name)) success = false;
+                    }
+
+                    FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this, name);
+
+                    if (success) {
+                        id = this.fileMgrIDCount;
+                        this.fileMgrIDCount++;
+                        fileManagerContainers.add(fileConn);
+                        fileConn.start();
+                    }
+
+                    response.put("id", id);
+                    response.put("success", success);
+                    fileConn.sendData(new Packet(response, PacketType.ASSIGN_ID));
+
                     break;
                 }
             }
@@ -87,6 +105,15 @@ public class LoadBalancer {
 
     public void addUser(String username, String password, boolean isAdmin, ClientConn client, int clientTaskID) {
         this.tasks.addTask(new AddUserToDB(db, username, password, isAdmin, client, clientTaskID));
+    }
+
+    public boolean addUserFile(String serverFilePath, String clientDisplayFilePath, String username) {
+        try {
+            return this.db.addFile(serverFilePath, clientDisplayFilePath, username);
+        }
+        catch (SQLException e) {
+            return false;
+        }
     }
 
     public void handleTaskResponse(DataWithID data) {
@@ -138,6 +165,7 @@ public class LoadBalancer {
         System.out.println("LoadBalancer started");
 
         this.db = new Database(url, username, password, false);
+        this.db.addUser("tmp", "tmp", true);
 
         while (running) {
             Socket s = LoadBalancer.accept();
