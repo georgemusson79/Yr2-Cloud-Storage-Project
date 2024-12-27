@@ -29,7 +29,7 @@ public class LoadBalancerConn extends Connection {
 
             break;
         case ASSIGN_ID:
-            System.out.println("Assigned ID of " + c.sessionID);
+            System.out.println("Assigned ID of " + p.data);
             c.init((int) p.data);
             break;
         case DISCONNECT:

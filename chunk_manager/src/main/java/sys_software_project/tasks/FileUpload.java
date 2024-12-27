@@ -15,7 +15,6 @@ import sys_software_project.client.Status;
 
 public class FileUpload extends Task {
     Chunk data;
-    int sessionID;
     int numResponses = 0;
     int clientTaskID;
     ClientConn client;

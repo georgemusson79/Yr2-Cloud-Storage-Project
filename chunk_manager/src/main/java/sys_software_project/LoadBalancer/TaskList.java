@@ -10,7 +10,7 @@ import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
     private Task currentRunningTask = null;
-    private HashMap<Integer, Task> tasks = new HashMap<>();
+    private ArrayList<Task> tasks = new ArrayList<>();
     private TaskListener listener;
 
     int tasksCount = 0;
@@ -31,9 +31,7 @@ public class TaskList implements Runnable {
 
         synchronized (this) {
             boolean isEmpty = tasks.isEmpty();
-            t.taskID = tasksCount;
-            tasksCount++;
-            tasks.put(t.taskID, t);
+            tasks.add(t);
 
             if (isEmpty) new Thread(this).start();
         }
@@ -41,9 +39,11 @@ public class TaskList implements Runnable {
     }
 
     public synchronized void removeCurrentTask() {
+        // TODO: fix error when uploading file after login
         synchronized (this) {
             if (this.currentRunningTask == null) return;
             this.tasks.remove(this.currentRunningTask.taskID);
+            this.tasksCount--;
             this.currentRunningTask = null;
         }
     }
@@ -63,7 +63,8 @@ public class TaskList implements Runnable {
     public synchronized void doNextTask() throws InterruptedException {
         if (!tasks.isEmpty()) {
             // TODO: add multiple ways of getting next task, currently only fcfs
-            this.currentRunningTask = tasks.entrySet().iterator().next().getValue();
+            this.currentRunningTask = this.tasks.get(0);
+            this.currentRunningTask.taskID = 0;
             if (this.async) this.listener = new TaskListener(this, currentRunningTask);
             this.currentRunningTask.begin(this.async);
         }

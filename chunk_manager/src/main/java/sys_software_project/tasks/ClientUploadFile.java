@@ -93,10 +93,8 @@ public class ClientUploadFile extends ClientTask {
             e.printStackTrace();
         }
 
-        this.completableFuture = new CompletableFuture<>();
         try {
             this.uploadFile("C:\\Users\\george\\Pictures\\Screenshots\\Screenshot (239).png");
-            this.completableFuture.get();
 
         }
         catch (ClassNotFoundException | IOException | InterruptedException | ExecutionException e) {
