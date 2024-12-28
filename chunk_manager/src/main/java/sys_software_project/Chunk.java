@@ -27,7 +27,7 @@ public class Chunk implements Serializable {
     }
 
     @SuppressWarnings("ConvertToTryWithResources")
-    static Chunk getFileAsChunk(String filename) throws FileNotFoundException, IOException, ClassNotFoundException {
+    public static Chunk getFileAsChunk(String filename) throws FileNotFoundException, IOException, ClassNotFoundException {
         ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename));
         Object obj = ois.readObject();
         ois.close();

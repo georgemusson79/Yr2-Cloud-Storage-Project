@@ -116,6 +116,8 @@ public class LoadBalancerConn extends Connection {
         case DISCONNECT:
             break;
         case DOWNLOAD_FILE:
+            String filePath = (String) data.get("serverFilePath");
+            c.downloadFileChunk(username, filePath, taskID);
             break;
         case IDENTIFY:
             break;

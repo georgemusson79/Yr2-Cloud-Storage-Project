@@ -5,6 +5,7 @@ import java.util.HashMap;
 
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
+import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.FileUpload;
@@ -54,6 +55,10 @@ public class ClientConn extends Connection {
             }
             break;
         case DOWNLOAD_FILE:
+            dataWithID = (DataWithID) p.data;
+            FileDownloadRequest freq = (FileDownloadRequest) dataWithID.data;
+
+            this.loadBalancer.handleDownloadRequest(freq, this, dataWithID.ID);
 
             break;
         case ADD_USER:
@@ -68,7 +73,11 @@ public class ClientConn extends Connection {
             taskID = (int) dataWithID.ID;
             dataHashMap = (HashMap) dataWithID.data;
             this.loadBalancer.tryLogin((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), taskID, this);
-
+            break;
+        case TASK_RESPONSE:
+            dataWithID = (DataWithID) p.data;
+            this.loadBalancer.handleTaskResponse(dataWithID);
+            break;
         default:
             break;
         }

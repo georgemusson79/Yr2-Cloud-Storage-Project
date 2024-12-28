@@ -1,8 +1,13 @@
 package sys_software_project.LoadBalancer;
 
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.UnknownHostException;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -10,9 +15,12 @@ import java.util.concurrent.ExecutionException;
 
 import javax.naming.directory.InvalidAttributesException;
 
+import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.Json;
 import sys_software_project.PacketType;
+import sys_software_project.SQL.DataType;
+import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.ClientTask;
@@ -35,7 +43,9 @@ public final class Client implements ConnectsToLoadBalancer {
         Thread.sleep(2000);
         Client c = new Client("localhost", 50);
         c.login("tmp", "tmp");
-        c.uploadFile();
+        // c.uploadFile();
+        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", "Screenshot (239).png", "tmp");
+        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (250).png", "Screenshot (239).png", "tmp");
 
         while (true) {
         }
@@ -107,6 +117,84 @@ public final class Client implements ConnectsToLoadBalancer {
 
     public void init(int sessionID) {
         this.initialiseSessionID.complete(sessionID);
+    }
+
+    public void downloadFile(String downloadPath, String filePath, String username) {
+        ClientTask t = new ClientTask(this) {
+            int loadBalancerTaskID;
+            CompletableFuture<Object> response = new CompletableFuture<>();
+            FileOutputStream fos;
+
+            @Override
+            public void sendResponse(Object data) {
+                if (data == null) {
+                    System.err.println("Unable to download file: file doesnt exist or is inaccessible");
+                }
+                this.response.complete(data);
+            }
+
+            @Override
+            public void doTask() {
+                try {
+
+                    // verify file exists and download first chunk
+                    FileDownloadRequest freq = new FileDownloadRequest(username, filePath);
+                    LoadBalancer.sendData(new Packet(new DataWithID(freq, taskID), PacketType.DOWNLOAD_FILE));
+                    HashMap<String, Object> hashMap = (HashMap) this.response.get();
+                    if (hashMap == null) return;
+                    this.response = new CompletableFuture<>();
+                    int chunksCount = (int) hashMap.get("numChunks");
+                    Chunk c = (Chunk) hashMap.get("chunk");
+                    this.loadBalancerTaskID = (int) hashMap.get("loadBalancerTaskID");
+
+                    // create file to store chukns
+                    File f = new File(downloadPath);
+                    if (!f.exists()) {
+                        if (!f.getParentFile().exists()) f.getParentFile().mkdirs();
+                        try {
+                            this.fos = new FileOutputStream(f);
+                        }
+                        catch (IOException e) {
+                            e.printStackTrace();
+                        }
+                    }
+                    this.fos = new FileOutputStream(f);
+                    this.fos.write(c.data);
+                    System.out.println("recieved chunk " + c.index);
+                    this.response = new CompletableFuture<>();
+
+                    // send response to loadbalancer to recieve next chunk
+                    LoadBalancer.sendData(new Packet(new DataWithID(true, this.loadBalancerTaskID), PacketType.TASK_RESPONSE));
+
+                    int i = 1;
+                    System.out.println(chunksCount - 1);
+                    while (i < chunksCount) {
+
+                        hashMap = (HashMap) this.response.get();
+                        if (hashMap == null) return;
+                        c = (Chunk) hashMap.get("chunk");
+                        System.out.println("recieved chunk " + c.index);
+
+                        this.fos.write(c.data);
+                        this.response = new CompletableFuture<>();
+                        LoadBalancer.sendData(new Packet(new DataWithID(true, this.loadBalancerTaskID), PacketType.TASK_RESPONSE));
+                        i++;
+
+                    }
+
+                    System.out.println("all chunks written");
+                    this.fos.close();
+
+                }
+                catch (InterruptedException | ExecutionException | IOException e) {
+                }
+
+            }
+
+        };
+
+        this.tasks.addTask(t);
+
     }
 
     public void uploadFile() {

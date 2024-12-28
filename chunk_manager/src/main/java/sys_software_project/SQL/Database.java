@@ -148,6 +148,19 @@ public class Database {
 
     }
 
+    public String getFileChunk(String username, String filePath) throws SQLException {
+        String SQL = "select * from ownedfiles where username=? AND filePath=?";
+        PreparedStatement stmt = this.db.prepareStatement(SQL);
+        stmt.setString(1, username);
+        stmt.setString(2, filePath);
+        ResultSet rs = stmt.executeQuery();
+
+        if (rs.next() == false)
+            return "";
+        else
+            return rs.getString("PathToFirstChunk");
+    }
+
     public boolean addFile(String username, String pathToFirstChunk, String filePath) throws SQLException {
         try {
             List<Pair<DataType, Object>> l = List.of(new Pair<>(DataType.TEXT, username), new Pair<>(DataType.TEXT, pathToFirstChunk), new Pair<>(DataType.TEXT, filePath));

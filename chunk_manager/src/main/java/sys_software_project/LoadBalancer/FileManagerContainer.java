@@ -1,15 +1,19 @@
 package sys_software_project.LoadBalancer;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InvalidClassException;
+import java.io.InvalidObjectException;
 import java.net.Socket;
 import java.util.HashMap;
 
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
+import sys_software_project.SQL.DataType;
 
 public class FileManagerContainer implements ConnectsToLoadBalancer {
 
@@ -51,6 +55,18 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         }
 
         this.LoadBalancer.sendData(new Packet(new DataWithID(success, taskID), PacketType.TASK_RESPONSE));
+
+    }
+
+    public void downloadFileChunk(String username, String filepath, int taskID) {
+        try {
+            Chunk c = Chunk.getFileAsChunk(filepath);
+            LoadBalancer.sendData(new Packet(new DataWithID(c, taskID), PacketType.TASK_RESPONSE));
+        }
+        catch (IOException | ClassNotFoundException e) {
+            System.out.println("Unable to find file " + filepath);
+            LoadBalancer.sendData(new Packet(new DataWithID(null, taskID), PacketType.TASK_RESPONSE));
+        }
 
     }
 
