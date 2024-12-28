@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import javax.crypto.SecretKey;
+
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
@@ -111,20 +113,28 @@ public class LoadBalancer {
             public void sendResponse(Object data) {
                 if (data == null) {
                     System.out.println("Unable to continue");
-                    response.complete(data);
                 }
 
-                else if (data instanceof Chunk) {
-                    response.complete(data);
-                }
-
-                else if (data instanceof Boolean) {
-                    this.response.complete(data);
-                }
+                response.complete(data);
 
             }
 
-            public boolean sendFileChunks(String firstChunkPath) {
+            public boolean sendFileChunks(HashMap<String, Object> fileInfo) {
+                this.response = new CompletableFuture<>();
+                String firstChunkPath = (String) fileInfo.get("pathToFirstChunk");
+                SecretKey key = (SecretKey) fileInfo.get("secretKey");
+                // send secretKey to client
+                HashMap<String, Object> secretKeyHashMap = new HashMap<>();
+                secretKeyHashMap.put("secretKey", key);
+                secretKeyHashMap.put("lbTaskID", this.taskID);
+                client.sendData(new Packet((new DataWithID(secretKeyHashMap, clientTaskID)), PacketType.TASK_RESPONSE));
+                try {
+                    boolean ready = (boolean) this.response.get();
+                    response = new CompletableFuture<>();
+                    if (ready) System.out.println("client recieved key");
+                }
+                catch (InterruptedException | ExecutionException e) {
+                }
 
                 // establish connection with file server and verify it contains the file chunk
                 String[] splitPath = firstChunkPath.split("/", 2);
@@ -200,16 +210,15 @@ public class LoadBalancer {
 
             @Override
             public void doTask() {
-                String fileChunkPath;
+                HashMap<String, Object> fileInfo;
                 try {
-                    fileChunkPath = db.getFileChunk(freq.username, freq.userFilePath);
+                    fileInfo = db.getFileChunk(freq.username, freq.userFilePath);
                 }
                 catch (SQLException e) {
-                    fileChunkPath = "";
-
+                    fileInfo = null;
                 }
 
-                if (fileChunkPath == "" || !this.sendFileChunks(fileChunkPath)) {
+                if (fileInfo == null || !this.sendFileChunks(fileInfo)) {
                     client.sendData(new Packet(new DataWithID(null, clientTaskID), PacketType.TASK_RESPONSE));
                 }
 
@@ -228,9 +237,9 @@ public class LoadBalancer {
         this.tasks.addTask(new AddUserToDB(db, username, password, isAdmin, client, clientTaskID));
     }
 
-    public boolean addUserFile(String serverFilePath, String clientDisplayFilePath, String username) {
+    public boolean addUserFile(String serverFilePath, String clientDisplayFilePath, String username, SecretKey key) {
         try {
-            return this.db.addFile(serverFilePath, clientDisplayFilePath, username);
+            return this.db.addFile(serverFilePath, clientDisplayFilePath, username, key);
         }
         catch (SQLException e) {
             return false;
@@ -285,7 +294,7 @@ public class LoadBalancer {
         LoadBalancer = new ServerSocket(port);
         System.out.println("LoadBalancer started");
 
-        this.db = new Database(url, username, password, false);
+        this.db = new Database(url, username, password, true);
         this.db.addUser("tmp", "tmp", true);
 
         while (running) {

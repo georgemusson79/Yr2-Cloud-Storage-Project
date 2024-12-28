@@ -5,6 +5,8 @@ import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
 
+import javax.crypto.SecretKey;
+
 //handles all data recieved by the load balancer from the file managers
 
 public class FileMgrContainerConn extends Connection {
@@ -65,9 +67,10 @@ public class FileMgrContainerConn extends Connection {
             String username = (String) mapData.get("username");
             String serverFilePath = (String) mapData.get("serverFilePath");
             String userDisplayPath = (String) mapData.get("userDisplayPath");
+            SecretKey secretKey = (SecretKey) mapData.get("secretKey");
 
             try {
-                this.loadBalancer.db.addFile(username, serverFilePath, userDisplayPath);
+                this.loadBalancer.db.addFile(username, serverFilePath, userDisplayPath, secretKey);
             }
             catch (SQLException e) {
                 e.printStackTrace();

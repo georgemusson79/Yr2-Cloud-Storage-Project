@@ -10,6 +10,8 @@ import java.io.InvalidObjectException;
 import java.net.Socket;
 import java.util.HashMap;
 
+import javax.crypto.SecretKey;
+
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
@@ -70,20 +72,27 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     }
 
+    // secret key only needs to be sent on first file chunk upload
     public void uploadFileChunk(Chunk chunk, String username, int taskID) throws IOException {
 
         // TODO: make it so that the user can make their own directories
         String filedir = this.storageDirectory + "/" + username + "/";
         boolean res;
+        SecretKey key = null;
         try {
-            res = chunk.writeChunk(filedir);
             if (chunk.index == 0) {
-                HashMap<String, String> data = new HashMap<>();
+                key = Chunk.genSecretKey();
+                chunk.encryptData(key);
+                HashMap<String, Object> data = new HashMap<>();
                 data.put("serverFilePath", this.containerName + "/" + filedir + chunk.fileName + "0.chunk");
                 data.put("userDisplayPath", chunk.fileName);
                 data.put("username", username);
+                data.put("secretKey", key);
                 this.LoadBalancer.sendData(new Packet(data, PacketType.SQL_ADD_USER_FILE));
             }
+
+            res = chunk.writeChunk(filedir);
+
         }
 
         catch (Exception e) {
@@ -94,6 +103,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         HashMap<String, Object> data = new HashMap<>();
         data.put("serverID", this.ID);
         data.put("response", res);
+        data.put("secretKey", key);
         this.LoadBalancer.sendData(new Packet(new DataWithID(data, taskID), PacketType.TASK_RESPONSE));
 
     }

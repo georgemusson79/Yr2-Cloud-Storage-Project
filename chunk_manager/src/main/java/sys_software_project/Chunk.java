@@ -11,15 +11,79 @@ import java.io.ObjectOutputStream;
 import java.io.RandomAccessFile;
 import java.io.Serializable;
 import java.nio.file.Files;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+
+import javax.crypto.BadPaddingException;
+import javax.crypto.Cipher;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.KeyGenerator;
+import javax.crypto.NoSuchPaddingException;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 
 public class Chunk implements Serializable {
 
     public int index;
     public int totalChunks;
     public String fileName;
+    private byte[] iv = null;
+    private boolean encrypted = false;
     public byte[] data;
 
-    Chunk(String filename, int index, int totalChunks, byte[] data) {
+    public boolean isEncrypted() {
+        return encrypted;
+    }
+
+    public static SecretKey genSecretKey() {
+        SecretKey key = null;
+        try {
+            KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+            keyGenerator.init(128);
+            key = keyGenerator.generateKey();
+        }
+        catch (NoSuchAlgorithmException e) {
+        }
+
+        return key;
+    }
+
+    // encrypts the data array in place, if already encrypted does nothing header
+    // info remains unencrypted
+    public void encryptData(SecretKey key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, InvalidAlgorithmParameterException, IllegalBlockSizeException, BadPaddingException {
+        if (this.encrypted) return;
+        SecureRandom secureRandom = new SecureRandom();
+        byte[] initialisationVector = new byte[16];
+        secureRandom.nextBytes(initialisationVector);
+        IvParameterSpec ivSpec = new IvParameterSpec(initialisationVector);
+        SecretKeySpec keySpec = new SecretKeySpec(key.getEncoded(), "AES");
+
+        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        cipher.init(Cipher.ENCRYPT_MODE, keySpec, ivSpec);
+
+        this.data = cipher.doFinal(this.data);
+        this.iv = initialisationVector;
+
+        this.encrypted = true;
+
+    }
+
+    // decrypts the data array in place, if raw data already present does nothing
+    public void decryptData(SecretKey key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, InvalidAlgorithmParameterException, IllegalBlockSizeException, BadPaddingException {
+        if (!this.encrypted) return;
+        IvParameterSpec ivSpec = new IvParameterSpec(this.iv);
+        SecretKeySpec keySpec = new SecretKeySpec(key.getEncoded(), "AES");
+
+        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        cipher.init(Cipher.DECRYPT_MODE, keySpec, ivSpec);
+        this.data = cipher.doFinal(this.data);
+
+    }
+
+    public Chunk(String filename, int index, int totalChunks, byte[] data) {
         this.index = index;
         this.data = data;
         this.fileName = filename;

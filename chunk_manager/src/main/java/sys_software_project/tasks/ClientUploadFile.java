@@ -2,9 +2,17 @@ package sys_software_project.tasks;
 
 import java.io.File;
 import java.io.IOException;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+
+import javax.crypto.BadPaddingException;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.NoSuchPaddingException;
+import javax.crypto.SecretKey;
 
 import sys_software_project.Chunk;
 import sys_software_project.ChunkStream;
@@ -21,6 +29,7 @@ public class ClientUploadFile extends ClientTask {
     public CompletableFuture<Object> completableFuture = new CompletableFuture<>();
     public boolean fileAllocationResponse = false;
     public boolean fileSpaceAllocated = false;
+    public SecretKey secretKey = null;
 
     public ClientUploadFile(Client client) {
         super(client);
@@ -43,17 +52,20 @@ public class ClientUploadFile extends ClientTask {
             this.completableFuture.complete(responses);
         }
 
+        if (hashMapData.containsKey("secretKey") && hashMapData.get("secretKey") != null) this.secretKey = (SecretKey) hashMapData.get("secretKey");
+
         System.out.println("completed response");
 
     }
 
-    private boolean uploadFile(String fileName) throws IOException, ClassNotFoundException, InterruptedException, ExecutionException {
+    private boolean uploadFile(String fileName) throws IOException, ClassNotFoundException, InterruptedException, ExecutionException, NoSuchAlgorithmException, InvalidKeyException, NoSuchPaddingException, InvalidAlgorithmParameterException, IllegalBlockSizeException, BadPaddingException {
         ChunkStream chunkStream = new ChunkStream(2000, fileName);
         boolean success = true;
 
         while (!chunkStream.isEndOfFile()) {
             this.completableFuture = new CompletableFuture<>();
             Chunk c = chunkStream.getNextChunk();
+            if (this.secretKey != null) c.encryptData(secretKey);
             this.client.LoadBalancer.sendData(new Packet(new DataWithID(c, taskID), PacketType.UPLOAD_FILE_CHUNK));
             HashMap<Integer, Boolean> responses = (HashMap) this.completableFuture.get();
             for (Integer key : responses.keySet()) if (responses.get(key) == false) success = false;
@@ -77,7 +89,8 @@ public class ClientUploadFile extends ClientTask {
 
     @Override
     public void doTask() {
-        this.client.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.client.username, "/", 100, this.taskID), PacketType.UPLOAD_FILE));
+
+        this.client.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.client.username, "/", 100, this.taskID, this.secretKey), PacketType.UPLOAD_FILE));
         this.setStatus(Status.WAITING);
 
         // //pause until response from file container is recieved if response hasnt
@@ -94,10 +107,11 @@ public class ClientUploadFile extends ClientTask {
         }
 
         try {
+
             this.uploadFile("C:\\Users\\george\\Pictures\\Screenshots\\Screenshot (239).png");
 
         }
-        catch (ClassNotFoundException | IOException | InterruptedException | ExecutionException e) {
+        catch (ClassNotFoundException | IOException | InterruptedException | ExecutionException | InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException | InvalidAlgorithmParameterException | IllegalBlockSizeException | BadPaddingException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();
         }

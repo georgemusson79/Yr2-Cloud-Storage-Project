@@ -8,11 +8,18 @@ import java.io.IOException;
 import java.net.Socket;
 import java.net.UnknownHostException;
 import java.nio.file.Files;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import javax.crypto.BadPaddingException;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.NoSuchPaddingException;
+import javax.crypto.SecretKey;
 import javax.naming.directory.InvalidAttributesException;
 
 import sys_software_project.Chunk;
@@ -43,12 +50,14 @@ public final class Client implements ConnectsToLoadBalancer {
         Thread.sleep(2000);
         Client c = new Client("localhost", 50);
         c.login("tmp", "tmp");
-        // c.uploadFile();
-        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", "Screenshot (239).png", "tmp");
-        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (250).png", "Screenshot (239).png", "tmp");
+        c.uploadFile();
+        c.downloadFile("C:/Users/george/Downloads/Screenshot (239).png", "Screenshot (239).png", "tmp");
+        // c.downloadFile("C:/Users/george/Downloads/Screenshot (250).png", "Screenshot
+        // (239).png", "tmp");
 
         while (true) {
         }
+
     }
 
     public void addUser(String username, String password) {
@@ -124,12 +133,14 @@ public final class Client implements ConnectsToLoadBalancer {
             int loadBalancerTaskID;
             CompletableFuture<Object> response = new CompletableFuture<>();
             FileOutputStream fos;
+            SecretKey key = null;
 
             @Override
             public void sendResponse(Object data) {
                 if (data == null) {
                     System.err.println("Unable to download file: file doesnt exist or is inaccessible");
                 }
+
                 this.response.complete(data);
             }
 
@@ -139,12 +150,27 @@ public final class Client implements ConnectsToLoadBalancer {
 
                     // verify file exists and download first chunk
                     FileDownloadRequest freq = new FileDownloadRequest(username, filePath);
+                    this.response = new CompletableFuture<>();
+
                     LoadBalancer.sendData(new Packet(new DataWithID(freq, taskID), PacketType.DOWNLOAD_FILE));
+
+                    // wait for decryption key
+                    HashMap<String, Object> hashMapForKey = (HashMap) this.response.get();
+                    this.response = new CompletableFuture<>();
+
+                    if (hashMapForKey == null) return;
+
+                    this.key = (SecretKey) hashMapForKey.get("secretKey");
+                    int lbTaskID = (int) hashMapForKey.get("lbTaskID");
+                    this.client.LoadBalancer.sendData(new Packet(new DataWithID(true, lbTaskID), PacketType.TASK_RESPONSE));
+
+                    // hashmap contaning first chunk
                     HashMap<String, Object> hashMap = (HashMap) this.response.get();
-                    if (hashMap == null) return;
+
                     this.response = new CompletableFuture<>();
                     int chunksCount = (int) hashMap.get("numChunks");
                     Chunk c = (Chunk) hashMap.get("chunk");
+                    if (this.key != null) c.decryptData(key);
                     this.loadBalancerTaskID = (int) hashMap.get("loadBalancerTaskID");
 
                     // create file to store chukns
@@ -173,6 +199,7 @@ public final class Client implements ConnectsToLoadBalancer {
                         hashMap = (HashMap) this.response.get();
                         if (hashMap == null) return;
                         c = (Chunk) hashMap.get("chunk");
+                        if (this.key != null) c.decryptData(key);
                         System.out.println("recieved chunk " + c.index);
 
                         this.fos.write(c.data);
@@ -186,7 +213,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     this.fos.close();
 
                 }
-                catch (InterruptedException | ExecutionException | IOException e) {
+                catch (InterruptedException | ExecutionException | IOException | InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException | InvalidAlgorithmParameterException | IllegalBlockSizeException | BadPaddingException e) {
                 }
 
             }

@@ -13,8 +13,12 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.w3c.dom.Text;
 
@@ -148,22 +152,32 @@ public class Database {
 
     }
 
-    public String getFileChunk(String username, String filePath) throws SQLException {
+    public HashMap<String, Object> getFileChunk(String username, String filePath) throws SQLException {
         String SQL = "select * from ownedfiles where username=? AND filePath=?";
         PreparedStatement stmt = this.db.prepareStatement(SQL);
         stmt.setString(1, username);
         stmt.setString(2, filePath);
         ResultSet rs = stmt.executeQuery();
-
         if (rs.next() == false)
-            return "";
-        else
-            return rs.getString("PathToFirstChunk");
+            return null;
+        else {
+            HashMap<String, Object> hashMap = new HashMap<>();
+            hashMap.put("pathToFirstChunk", rs.getString("PathToFirstChunk"));
+            String secretKeyStr = rs.getString("SecretKey");
+            byte[] decodedKey = Base64.getDecoder().decode(secretKeyStr);
+            SecretKey originalKey = new SecretKeySpec(decodedKey, 0, decodedKey.length, "AES");
+
+            hashMap.put("secretKey", originalKey);
+            return hashMap;
+        }
     }
 
-    public boolean addFile(String username, String pathToFirstChunk, String filePath) throws SQLException {
+    public boolean addFile(String username, String pathToFirstChunk, String filePath, SecretKey secretKey) throws SQLException {
         try {
-            List<Pair<DataType, Object>> l = List.of(new Pair<>(DataType.TEXT, username), new Pair<>(DataType.TEXT, pathToFirstChunk), new Pair<>(DataType.TEXT, filePath));
+
+            String strSecretKey = Base64.getEncoder().encodeToString(secretKey.getEncoded());
+
+            List<Pair<DataType, Object>> l = List.of(new Pair<>(DataType.TEXT, username), new Pair<>(DataType.TEXT, pathToFirstChunk), new Pair<>(DataType.TEXT, filePath), new Pair<>(DataType.TEXT, strSecretKey));
             return this.insertInto("OwnedFiles", l, true);
         }
 
@@ -177,7 +191,7 @@ public class Database {
         this.resetDB();
         String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(16),isAdmin BOOLEAN)";
         this.executeSQL(sql1);
-        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
+        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath TEXT, SecretKey TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
         this.executeSQL(sql2);
     }
 

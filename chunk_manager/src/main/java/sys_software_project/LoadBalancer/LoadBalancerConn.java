@@ -5,6 +5,8 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.util.HashMap;
 
+import javax.crypto.SecretKey;
+
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
 
