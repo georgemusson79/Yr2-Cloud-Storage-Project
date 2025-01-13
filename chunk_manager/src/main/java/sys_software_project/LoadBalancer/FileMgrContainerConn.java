@@ -4,8 +4,11 @@ import java.io.IOException;
 import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
+import java.util.Random;
 
 import javax.crypto.SecretKey;
+
+import sys_software_project.Misc;
 
 //handles all data recieved by the load balancer from the file managers
 
@@ -13,7 +16,9 @@ public class FileMgrContainerConn extends Connection {
 
     public static void main(String[] args) throws IOException, InterruptedException {
         Thread.sleep(1000);
-        FileManagerContainer c2 = new FileManagerContainer("localhost", 50);
+        String randomName = Misc.generateRandomString(16);
+        String ip = (args.length > 0) ? args[0] : "localhost";
+        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName);
     }
 
     private LoadBalancer loadBalancer;
@@ -39,13 +44,14 @@ public class FileMgrContainerConn extends Connection {
         case DEBUG:
             System.out.println("DEBUG: recieved packet");
             break;
+        case DISCONNECT:
+            System.out.println("file server " + this.name + " disconnected");
+            break;
         case ACCEPT:
             break;
         case ALLOCATE_SPACE:
             break;
         case ASSIGN_ID:
-            break;
-        case DISCONNECT:
             break;
         case DOWNLOAD_FILE:
             break;
@@ -60,13 +66,18 @@ public class FileMgrContainerConn extends Connection {
         case UPLOAD_FILE:
             break;
         case TASK_RESPONSE:
+            if (p.data instanceof Boolean) {
+                System.out.println("here");
+            }
             loadBalancer.handleTaskResponse((DataWithID) p.data);
+
             break;
         case SQL_ADD_USER_FILE:
             mapData = (HashMap) p.data;
             String username = (String) mapData.get("username");
             String serverFilePath = (String) mapData.get("serverFilePath");
             String userDisplayPath = (String) mapData.get("userDisplayPath");
+            long fileSizeKB = (long) mapData.get("fileSize");
             SecretKey secretKey = (SecretKey) mapData.get("secretKey");
 
             try {

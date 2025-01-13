@@ -1,10 +1,10 @@
 package sys_software_project.tasks;
 
-import java.io.File;
 import java.io.IOException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -17,19 +17,21 @@ import javax.crypto.SecretKey;
 import sys_software_project.Chunk;
 import sys_software_project.ChunkStream;
 import sys_software_project.PacketType;
-import sys_software_project.SharedData;
 import sys_software_project.LoadBalancer.Client;
 import sys_software_project.LoadBalancer.DataWithID;
+import sys_software_project.LoadBalancer.FileMgrContainerConn;
 import sys_software_project.LoadBalancer.Packet;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 
 public class ClientUploadFile extends ClientTask {
 
-    public CompletableFuture<Object> completableFuture = new CompletableFuture<>();
     public boolean fileAllocationResponse = false;
     public boolean fileSpaceAllocated = false;
     public SecretKey secretKey = null;
+    public int numContainerResponsesToWaitFor = 0;
+    public int fileServerResponses = 0;
+    ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();
 
     public ClientUploadFile(Client client) {
         super(client);
@@ -38,18 +40,21 @@ public class ClientUploadFile extends ClientTask {
     @Override
     public void sendResponse(Object data) {
         HashMap<String, Object> hashMapData = (HashMap<String, Object>) data;
-        if (hashMapData.containsKey("responseKind") && hashMapData.get("responseKind") == PacketType.ALLOCATE_SPACE && !this.fileSpaceAllocated) {
+        if (hashMapData.containsKey("responseKind") && hashMapData.get("responseKind") == PacketType.ALLOCATE_SPACE) {
 
             boolean data2 = (boolean) hashMapData.get("data");
             this.fileAllocationResponse = data2;
             this.fileSpaceAllocated = true;
-            this.completableFuture.complete(hashMapData);
 
+            if (hashMapData.containsKey("serverResponsesCount")) this.numContainerResponsesToWaitFor = (int) hashMapData.get("serverResponsesCount");
+            this.fileServerResponses++;
+            System.out.println("space allocation response from file container");
+            if (this.fileServerResponses == this.numContainerResponsesToWaitFor) this.response.complete(hashMapData);
         }
 
         else if (hashMapData.containsKey("responses")) {
             HashMap<Integer, Boolean> responses = (HashMap) hashMapData.get("responses");
-            this.completableFuture.complete(responses);
+            this.response.complete(responses);
         }
 
         if (hashMapData.containsKey("secretKey") && hashMapData.get("secretKey") != null) this.secretKey = (SecretKey) hashMapData.get("secretKey");
@@ -63,23 +68,24 @@ public class ClientUploadFile extends ClientTask {
         boolean success = true;
 
         while (!chunkStream.isEndOfFile()) {
-            this.completableFuture = new CompletableFuture<>();
+            this.response = new CompletableFuture<>();
             Chunk c = chunkStream.getNextChunk();
             if (this.secretKey != null) c.encryptData(secretKey);
             this.client.LoadBalancer.sendData(new Packet(new DataWithID(c, taskID), PacketType.UPLOAD_FILE_CHUNK));
-            HashMap<Integer, Boolean> responses = (HashMap) this.completableFuture.get();
+            HashMap<Integer, Boolean> responses = (HashMap) this.response.get();
             for (Integer key : responses.keySet()) if (responses.get(key) == false) success = false;
             if (success)
                 System.out.println("chunk uploaded");
             else
                 break;
+            // Thread.sleep(3000);
 
         }
 
         if (success)
             System.out.println("done uploading");
         else
-            System.out.println("upload failed");
+            System.out.println("Unable to complete upload");
 
         this.setStatus(Status.COMPLETE);
 
@@ -97,7 +103,7 @@ public class ClientUploadFile extends ClientTask {
         // already been recieved
 
         try {
-            this.completableFuture.get();
+            this.response.get();
             this.setStatus(Status.PROCESSING);
             System.out.println("space allocated");
         }

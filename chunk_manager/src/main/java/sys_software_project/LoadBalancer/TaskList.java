@@ -3,19 +3,25 @@ package sys_software_project.LoadBalancer;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
-import java.util.HashMap;
-
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
     private Task currentRunningTask = null;
     private ArrayList<Task> tasks = new ArrayList<>();
-    private TaskListener listener;
-
     int tasksCount = 0;
 
     private boolean async = true;
+
+    public void sendFail(DataWithID data) {
+        int taskToUpdate = data.ID;
+        String msg = (String) data.data;
+        Task t = this.getTask(taskToUpdate);
+        if (t != null)
+            t.sendFail((String) msg);
+        else
+            throw new ArrayIndexOutOfBoundsException("task not found");
+    }
 
     public void sendResponse(DataWithID data) {
         int taskToUpdate = data.ID;
@@ -65,7 +71,7 @@ public class TaskList implements Runnable {
             // TODO: add multiple ways of getting next task, currently only fcfs
             this.currentRunningTask = this.tasks.get(0);
             this.currentRunningTask.taskID = 0;
-            if (this.async) this.listener = new TaskListener(this, currentRunningTask);
+            if (this.async) new TaskListener(this, currentRunningTask);
             this.currentRunningTask.begin(this.async);
         }
     }
@@ -94,11 +100,9 @@ public class TaskList implements Runnable {
 }
 
 class TaskListener implements PropertyChangeListener {
-    private TaskList taskList;
     private Task task;
 
     TaskListener(TaskList taskList, Task task) {
-        this.taskList = taskList;
         this.task = task;
         this.task.addListener(this);
 

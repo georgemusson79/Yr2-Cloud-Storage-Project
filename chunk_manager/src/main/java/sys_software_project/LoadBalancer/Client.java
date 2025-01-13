@@ -1,13 +1,10 @@
 package sys_software_project.LoadBalancer;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.UnknownHostException;
-import java.nio.file.Files;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -20,15 +17,10 @@ import javax.crypto.BadPaddingException;
 import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
-import javax.naming.directory.InvalidAttributesException;
-
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
-import sys_software_project.Json;
 import sys_software_project.PacketType;
-import sys_software_project.SQL.DataType;
 import sys_software_project.client.FileDownloadRequest;
-import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.ClientTask;
 import sys_software_project.tasks.ClientUploadFile;
@@ -47,11 +39,13 @@ public final class Client implements ConnectsToLoadBalancer {
     private CompletableFuture<Integer> initialiseSessionID = new CompletableFuture<>();
 
     public static void main(String[] args) throws IOException, InterruptedException, ExecutionException {
-        Thread.sleep(2000);
+        Thread.sleep(5000);
         Client c = new Client("localhost", 50);
         c.login("tmp", "tmp");
         c.uploadFile();
-        c.downloadFile("C:/Users/george/Downloads/Screenshot (239).png", "Screenshot (239).png", "tmp");
+        // c.downloadFile(null, null, null);
+        // c.downloadFile("C:/Users/george/Downloads/Screenshot (239).png", "Screenshot
+        // (239).png", "tmp");
         // c.downloadFile("C:/Users/george/Downloads/Screenshot (250).png", "Screenshot
         // (239).png", "tmp");
 
@@ -64,14 +58,13 @@ public final class Client implements ConnectsToLoadBalancer {
 
         Task t = new Task() {
 
-            CompletableFuture<Boolean> waiter = new CompletableFuture<>();
             boolean res = false;
 
             @Override
             public void sendResponse(Object data) {
                 boolean res = (boolean) data;
                 this.res = res;
-                this.waiter.complete(res);
+                this.response.complete(res);
 
             }
 
@@ -85,7 +78,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     System.out.println("Unable to connect to server");
                 }
                 try {
-                    this.waiter.get();
+                    this.response.get();
                     if (res)
                         System.out.println("User added successfully");
                     else
@@ -131,7 +124,6 @@ public final class Client implements ConnectsToLoadBalancer {
     public void downloadFile(String downloadPath, String filePath, String username) {
         ClientTask t = new ClientTask(this) {
             int loadBalancerTaskID;
-            CompletableFuture<Object> response = new CompletableFuture<>();
             FileOutputStream fos;
             SecretKey key = null;
 
@@ -231,12 +223,11 @@ public final class Client implements ConnectsToLoadBalancer {
 
     public void login(String username, String password) {
         ClientTask loginTask = new ClientTask(this) {
-            CompletableFuture<Map<String, Object>> completableFuture = new CompletableFuture<>();
 
             @Override
             public void sendResponse(Object data) {
                 Map<String, Object> mapData = (HashMap) data;
-                completableFuture.complete(mapData);
+                response.complete(mapData);
             }
 
             @Override
@@ -246,7 +237,7 @@ public final class Client implements ConnectsToLoadBalancer {
                 data.put("password", password);
                 LoadBalancer.sendData(new Packet(new DataWithID(data, taskID), PacketType.LOGIN));
                 try {
-                    Map<String, Object> res = completableFuture.get();
+                    Map<String, Object> res = (Map<String, Object>) response.get();
                     if ((boolean) res.get("success")) {
                         this.client.loggedIn = true;
                         System.out.println("Successfully logged in as " + username);

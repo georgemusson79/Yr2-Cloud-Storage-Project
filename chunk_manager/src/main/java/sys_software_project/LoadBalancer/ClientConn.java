@@ -8,7 +8,6 @@ import sys_software_project.PacketType;
 import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
-import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.Task;
 
 //link to the client that the load balancer holds
@@ -24,6 +23,14 @@ public class ClientConn extends Connection {
         this.loadBalancer = loadBalancer;
     }
 
+    public boolean sendResponse(Object data, int clientTaskID) {
+        return this.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
+    }
+
+    public boolean sendTaskFail(String msg, int clientTaskID) {
+        return this.sendData(new Packet(new DataWithID(msg, clientTaskID), PacketType.TASK_FAILED));
+    }
+
     @Override
     public void handlePacket(Packet p) {
 
@@ -33,6 +40,9 @@ public class ClientConn extends Connection {
         HashMap<String, Object> dataHashMap;
 
         switch (p.getRequestType()) {
+        case DISCONNECT:
+            System.out.println("client " + this.username + " disconnected");
+            break;
         case UPLOAD_FILE:
             try {
                 FileUploadRequest req = (FileUploadRequest) p.data;

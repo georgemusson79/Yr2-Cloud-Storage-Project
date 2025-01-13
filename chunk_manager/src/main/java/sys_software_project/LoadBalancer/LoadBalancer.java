@@ -1,7 +1,6 @@
 package sys_software_project.LoadBalancer;
 
 import java.io.IOException;
-import java.lang.reflect.Array;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.rmi.UnknownHostException;
@@ -16,7 +15,6 @@ import javax.crypto.SecretKey;
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
-import sys_software_project.SQL.DataType;
 import sys_software_project.SQL.Database;
 import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.FileUploadRequest;
@@ -31,6 +29,7 @@ public class LoadBalancer {
 
     private int endsessionIDCount = 0;
     private int fileMgrIDCount = 0;
+    private int numFileContainersToUpload = 4;
 
     @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException, ClassNotFoundException, SQLException {
@@ -41,6 +40,8 @@ public class LoadBalancer {
     private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
     private final ServerSocket LoadBalancer;
     private TaskList tasks = new TaskList();
+
+    public Object fileManagerContainerLock = new Object();
     public HashMap<String, FileMgrContainerConn> fileManagerContainers = new HashMap<>();
     public ArrayList<ClientConn> connections = new ArrayList<>();
     public boolean running = true;
@@ -80,16 +81,19 @@ public class LoadBalancer {
                     boolean success = true;
                     int id = -1;
                     String name = (String) data.get("name");
-
-                    if (this.fileManagerContainers.get(name) != null) success = false;
+                    synchronized (this.fileManagerContainerLock) {
+                        if (this.fileManagerContainers.get(name) != null) success = false;
+                    }
 
                     FileMgrContainerConn fileConn = new FileMgrContainerConn(c, this, name);
 
                     if (success) {
                         id = this.fileMgrIDCount;
                         this.fileMgrIDCount++;
-                        fileManagerContainers.put(name, fileConn);
-                        fileConn.start();
+                        synchronized (this.fileManagerContainerLock) {
+                            fileManagerContainers.put(name, fileConn);
+                            fileConn.start();
+                        }
                     }
 
                     response.put("id", id);
@@ -106,8 +110,6 @@ public class LoadBalancer {
 
     public void handleDownloadRequest(FileDownloadRequest freq, ClientConn client, int clientTaskID) {
         Task t = new Task() {
-
-            CompletableFuture<Object> response = new CompletableFuture<>();
 
             @Override
             public void sendResponse(Object data) {
@@ -141,10 +143,13 @@ public class LoadBalancer {
                 String serverName = splitPath[0];
                 String fileServerChunkPath = splitPath[1];
                 FileMgrContainerConn fileServer;
-                if (!fileManagerContainers.containsKey(serverName))
-                    return false;
-                else
-                    fileServer = fileManagerContainers.get(serverName);
+
+                synchronized (fileManagerContainerLock) {
+                    if (!fileManagerContainers.containsKey(serverName))
+                        return false;
+                    else
+                        fileServer = fileManagerContainers.get(serverName);
+                }
 
                 // get first chunk from file server
                 HashMap<String, Object> fileMgrData = new HashMap<>();
@@ -155,6 +160,8 @@ public class LoadBalancer {
 
                 try {
                     Chunk firstChunk = (Chunk) response.get();
+                    if (firstChunk == null) return false;
+
                     HashMap<String, Object> data = new HashMap<>();
                     data.put("numChunks", firstChunk.totalChunks);
                     data.put("chunk", firstChunk);
@@ -162,7 +169,6 @@ public class LoadBalancer {
                     response = new CompletableFuture<>();
                     client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
                     response.get();
-                    if (firstChunk == null) return false;
 
                     String chunkActualFileName = firstChunk.fileName;
                     int numChunks = firstChunk.totalChunks;
@@ -252,49 +258,74 @@ public class LoadBalancer {
 
     public synchronized void allocateFileContainerToUser(String username, FileMgrContainerConn fc) {
         FileMgrContainerConn[] containers = { fc };
-        if (!this.userAllowedFileConns.containsKey(username)) {
-            this.userAllowedFileConns.put(username, containers);
-        }
 
-        else {
+        if (this.userAllowedFileConns.containsKey(username)) {
             containers = new FileMgrContainerConn[this.userAllowedFileConns.get(username).length + 1];
             System.arraycopy(this.userAllowedFileConns.get(username), 0, containers, 0, this.userAllowedFileConns.get(username).length);
             containers[containers.length - 1] = fc;
+        }
+
+        this.userAllowedFileConns.put(username, containers);
+
+    }
+
+    public synchronized FileMgrContainerConn[] getFileServersForUpload() {
+
+        ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();
+        // TODO: get best file servers rather than first
+        synchronized (this.fileManagerContainerLock) {
+            int numFileServersRequired = (this.fileManagerContainers.size() < this.numFileContainersToUpload) ? this.fileManagerContainers.size() : this.numFileContainersToUpload;
+
+            int fileServersObtained = 0;
+            for (FileMgrContainerConn fileServer : this.fileManagerContainers.values()) {
+                fileServers.add(fileServer);
+                fileServersObtained++;
+                if (fileServersObtained > this.numFileContainersToUpload) break;
+            }
+
+            FileMgrContainerConn[] res = (fileServersObtained == numFileServersRequired && fileServersObtained != 0) ? (FileMgrContainerConn[]) fileServers.toArray(new FileMgrContainerConn[0]) : null;
+            return res;
         }
     }
 
     public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
 
-        // TODO handle file upload request from user
         // TODO make work for multiple containers
         // TODO error handling if no continer
-        Task t = new RequestStorageSpace(req, this.fileManagerContainers.get("temp"), client, this);
-        this.tasks.addTask(t);
+
+        FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
+        if (fileServers == null) {
+            client.sendTaskFail("Unable to connect to miniumum required file servers, abort", req.clientTaskID);
+            return;
+        }
+
+        for (FileMgrContainerConn fileServer : fileServers) {
+            Task t = new RequestStorageSpace(req, fileServer, client, this, fileServers.length);
+            this.tasks.addTask(t);
+        }
+
         // t.begin(false);
 
     }
 
-    public void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) throws Exception {
+    public synchronized void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) throws Exception {
         FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.username);
         // TODO handle if no fileconns allowed
         if (fileConns == null) {
             System.err.println("no file containers allocated, unable to continue");
-            client.sendData(new Packet(new DataWithID(Status.FAILED, clientTaskID), PacketType.TASK_RESPONSE));
+            client.sendTaskFail("no file containers allocated, unable to continue", clientTaskID);
             return;
         }
-        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID);
+        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID, this.numFileContainersToUpload);
+        if (chunk.index == chunk.totalChunks - 1) this.userAllowedFileConns.remove(client.username);
         this.tasks.addTask(t);
     }
-
-    // private boolean RequestStorageSpace(FileMgrContainerConn container,long kb) {
-    // this.tasks.addTask(new );
-    // }
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
         LoadBalancer = new ServerSocket(port);
         System.out.println("LoadBalancer started");
 
-        this.db = new Database(url, username, password, true);
+        this.db = new Database(url, username, password, false);
         this.db.addUser("tmp", "tmp", true);
 
         while (running) {

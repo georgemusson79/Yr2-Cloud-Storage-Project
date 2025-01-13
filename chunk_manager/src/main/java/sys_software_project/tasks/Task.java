@@ -2,9 +2,7 @@ package sys_software_project.tasks;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CompletableFuture;
 
 import sys_software_project.client.Status;
 
@@ -13,8 +11,15 @@ public abstract class Task extends Thread {
     private Status status = Status.NOT_STARTED;
     public PropertyChangeSupport support = new PropertyChangeSupport(this);
 
+    protected CompletableFuture<Object> response = new CompletableFuture<>();
+
     // if true this.setStatus(COMPLETE) must be called when the task is finished
     protected boolean explicitySignalTaskComplete = false;
+
+    public void sendFail(String msg) {
+        System.out.println(msg);
+        this.setStatus(Status.COMPLETE);
+    }
 
     public abstract void sendResponse(Object data);
 
@@ -41,7 +46,6 @@ public abstract class Task extends Thread {
     }
 
     public synchronized void resumeTask() {
-        State s = this.getState();
         if (this.getState() == State.WAITING) {
             this.notify();
         }

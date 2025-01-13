@@ -1,12 +1,6 @@
 package sys_software_project.LoadBalancer;
 
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.io.InvalidClassException;
-import java.io.InvalidObjectException;
 import java.net.Socket;
 import java.util.HashMap;
 
@@ -15,7 +9,6 @@ import javax.crypto.SecretKey;
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
-import sys_software_project.SQL.DataType;
 
 public class FileManagerContainer implements ConnectsToLoadBalancer {
 
@@ -31,6 +24,18 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     private String storageDirectory = "C:/Users/george/Documents/comp sci/year2/sys softwarw labs/file_container_storage";
 
     private HashMap<String, Long> reservedMemorySpaces = new HashMap<>();
+
+    public FileManagerContainer(String ip, int port, String name) throws IOException {
+        this.containerName = name;
+        this.socket = new Socket(ip, port);
+        HashMap<String, Object> data = new HashMap<>();
+        data.put("kind", ClientType.FILE_MANAGER);
+        data.put("name", this.containerName);
+        Packet p = new Packet(data, PacketType.IDENTIFY);
+        this.LoadBalancer = new LoadBalancerConn(this.socket, this);
+        this.LoadBalancer.start();
+        this.LoadBalancer.sendData(p);
+    }
 
     public FileManagerContainer(String ip, int port) throws IOException {
         this.socket = new Socket(ip, port);
@@ -54,6 +59,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             success = true;
             this.availableSpaceKB -= kb;
             this.reservedMemorySpaces.put(username, kb);
+            System.out.println("space of " + kb + " allocated for " + username);
         }
 
         this.LoadBalancer.sendData(new Packet(new DataWithID(success, taskID), PacketType.TASK_RESPONSE));
@@ -64,6 +70,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         try {
             Chunk c = Chunk.getFileAsChunk(filepath);
             LoadBalancer.sendData(new Packet(new DataWithID(c, taskID), PacketType.TASK_RESPONSE));
+            System.out.println("found file chunk for " + c.fileName);
         }
         catch (IOException | ClassNotFoundException e) {
             System.out.println("Unable to find file " + filepath);
@@ -88,7 +95,14 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
                 data.put("userDisplayPath", chunk.fileName);
                 data.put("username", username);
                 data.put("secretKey", key);
+                data.put("fileSize", this.reservedMemorySpaces.get(username));
                 this.LoadBalancer.sendData(new Packet(data, PacketType.SQL_ADD_USER_FILE));
+            }
+
+            System.out.println("uploaded chunk for " + chunk.fileName);
+
+            if (chunk.index == chunk.totalChunks - 1) {
+                this.reservedMemorySpaces.remove(username);
             }
 
             res = chunk.writeChunk(filedir);

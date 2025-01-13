@@ -1,16 +1,10 @@
 package sys_software_project.tasks;
 
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.sql.SQLException;
-import java.util.Base64;
-
 import sys_software_project.PacketType;
 import sys_software_project.LoadBalancer.Connection;
 import sys_software_project.LoadBalancer.DataWithID;
 import sys_software_project.LoadBalancer.Packet;
-import sys_software_project.SQL.DataType;
 import sys_software_project.SQL.Database;
 import sys_software_project.client.Status;
 

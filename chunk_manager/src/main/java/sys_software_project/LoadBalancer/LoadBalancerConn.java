@@ -5,8 +5,6 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.util.HashMap;
 
-import javax.crypto.SecretKey;
-
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
 
@@ -22,6 +20,7 @@ public class LoadBalancerConn extends Connection {
 
     public void handlePacketAsEndUser(Packet p) {
         Client c = (Client) client;
+        DataWithID data;
 
         switch (p.getRequestType()) {
         case DEBUG:
@@ -49,9 +48,13 @@ public class LoadBalancerConn extends Connection {
         case UPLOAD_FILE:
             break;
         case TASK_RESPONSE:
-            DataWithID data = (DataWithID) p.data;
+            data = (DataWithID) p.data;
             c.tasks.sendResponse(data);
-
+            break;
+        case TASK_FAILED:
+            data = (DataWithID) p.data;
+            c.tasks.sendFail(data);
+            break;
         default:
             break;
 

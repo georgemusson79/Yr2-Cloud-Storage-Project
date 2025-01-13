@@ -8,7 +8,6 @@ import sys_software_project.LoadBalancer.ClientConn;
 import sys_software_project.LoadBalancer.DataWithID;
 import sys_software_project.LoadBalancer.Packet;
 import sys_software_project.SQL.Database;
-import sys_software_project.client.Status;
 
 public class TryLogin extends Task {
 

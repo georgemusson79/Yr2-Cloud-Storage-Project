@@ -235,11 +235,4 @@ public class Database {
         return true;
     }
 
-    public static void main(String[] args) throws SQLException {
-        String username = "cwk";
-        String password = "password";
-        String url = "jdbc:mysql://localhost:3306/FileServer";
-        // Database db = new Database(url, username, password);
-
-    }
 }

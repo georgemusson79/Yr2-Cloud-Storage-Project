@@ -1,5 +1,6 @@
 package sys_software_project.tasks;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -19,17 +20,19 @@ public class FileUpload extends Task {
     int clientTaskID;
     ClientConn client;
     FileMgrContainerConn[] fileConns;
-    CompletableFuture<HashMap<String, Object>> awaitResponse = new CompletableFuture<>();
+    int minRequiredResponses;
+
     HashMap<Integer, Boolean> responses = new HashMap<>();
     private String username;
 
-    public FileUpload(String username, Chunk data, FileMgrContainerConn[] fileConns, ClientConn client, int clientTaskID) {
+    public FileUpload(String username, Chunk data, FileMgrContainerConn[] fileConns, ClientConn client, int clientTaskID, int minRequiredResponses) {
         this.username = username;
         this.fileConns = fileConns;
         this.data = data;
         this.client = client;
         this.clientTaskID = clientTaskID;
         this.username = client.username;
+        this.minRequiredResponses = minRequiredResponses;
     }
 
     @Override
@@ -38,24 +41,34 @@ public class FileUpload extends Task {
         data.put("chunk", this.data);
         data.put("username", this.username);
         data.put("taskID", this.taskID);
+
+        ArrayList<FileMgrContainerConn> workingContainers = new ArrayList<>();
         for (FileMgrContainerConn conn : fileConns) {
-            conn.sendData(new Packet(data, PacketType.UPLOAD_FILE_CHUNK));
+            boolean uploadSuccess = conn.sendData(new Packet(data, PacketType.UPLOAD_FILE_CHUNK));
+            if (uploadSuccess) workingContainers.add(conn);
+
+        }
+
+        if (workingContainers.size() != this.minRequiredResponses) {
+            this.client.sendData(new Packet(new DataWithID("Unable to connect to file servers", this.clientTaskID), PacketType.TASK_FAILED));
         }
 
         this.setStatus(Status.WAITING);
-        HashMap<String, Object> response;
+        HashMap<String, Object> hashResponse;
         try {
-            response = this.awaitResponse.get();
-            this.setStatus(Status.PROCESSING);
-            this.responses.put((Integer) response.get("serverID"), (Boolean) response.get("response"));
-            System.out.println("recieved response from file server " + response.get("serverID") + " got response:" + response.get("response"));
-            this.numResponses++;
-            if (this.numResponses == this.fileConns.length) {
-                HashMap<String, Object> formattedData = new HashMap<>();
-                formattedData.put("responses", this.responses);
-                this.client.sendData(new Packet(new DataWithID(formattedData, clientTaskID), PacketType.TASK_RESPONSE));
-                this.setStatus(Status.COMPLETE);
+            for (FileMgrContainerConn workingServer : workingContainers) {
+                hashResponse = (HashMap<String, Object>) this.response.get();
+                this.setStatus(Status.PROCESSING);
+                this.responses.put((Integer) hashResponse.get("serverID"), (Boolean) hashResponse.get("response"));
+                System.out.println("recieved response from file server " + hashResponse.get("serverID") + " got response:" + hashResponse.get("response"));
+                this.numResponses++;
+                if (this.numResponses == workingContainers.size()) {
+                    HashMap<String, Object> formattedData = new HashMap<>();
+                    formattedData.put("responses", this.responses);
+                    this.client.sendData(new Packet(new DataWithID(formattedData, clientTaskID), PacketType.TASK_RESPONSE));
+                }
             }
+
         }
         catch (InterruptedException | ExecutionException e) {
             // TODO Auto-generated catch block
@@ -66,8 +79,8 @@ public class FileUpload extends Task {
 
     @Override
     public synchronized void sendResponse(Object data) {
-        HashMap<String, Object> response = (HashMap) data;
-        this.awaitResponse.complete(response);
+        HashMap<String, Object> hashResponse = (HashMap) data;
+        this.response.complete(hashResponse);
 
     }
 }

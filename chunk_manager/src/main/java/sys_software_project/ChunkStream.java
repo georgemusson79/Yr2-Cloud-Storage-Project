@@ -10,13 +10,11 @@ public class ChunkStream {
     private FileInputStream fStream;
     private File file;
     private int totalChunks;
-    private String path;
 
     public ChunkStream(int chunkSzBytes, String path) throws IOException {
         this.file = new File(path);
         this.fStream = new FileInputStream(this.file);
         this.chunkSzBytes = chunkSzBytes;
-        this.path = path;
         this.totalChunks = Math.ceilDiv(this.fStream.available(), chunkSzBytes);
     }
 

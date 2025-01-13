@@ -48,12 +48,11 @@ public class Connection extends Thread {
             return true;
         }
         catch (IOException e) {
-            e.printStackTrace();
             return false;
         }
     }
 
-    public Packet recvPacket() throws IOException, SocketException {
+    public Packet recvPacket() throws IOException {
         try {
             Object obj = this.objectInputStream.readObject();
             return (Packet) obj;
@@ -61,7 +60,7 @@ public class Connection extends Thread {
         catch (ClassNotFoundException | StreamCorruptedException e) {
             return new Packet("", PacketType.NULL);
         }
-        catch (EOFException e) {
+        catch (EOFException | SocketException e) {
             return new Packet(null, PacketType.DISCONNECT);
         }
     }
@@ -87,20 +86,13 @@ public class Connection extends Thread {
     protected void manageConnection() throws IOException {
         while (running && valid) {
 
-            try {
-                Packet p = this.recvPacket();
-                if (p.getRequestType() == PacketType.DISCONNECT) {
-                    running = false;
-                }
-                else {
-                    this.handlePacket(p);
-                }
-
-            }
-            catch (SocketException e) {
+            Packet p;
+            p = this.recvPacket();
+            if (p.getRequestType() == PacketType.DISCONNECT) {
                 running = false;
-                System.out.println("disconnected");
             }
+
+            this.handlePacket(p);
 
         }
     }
