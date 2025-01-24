@@ -3,6 +3,7 @@ package sys_software_project.LoadBalancer;
 import java.io.IOException;
 import java.net.Socket;
 import java.util.HashMap;
+import java.util.Scanner;
 
 import javax.crypto.SecretKey;
 
@@ -26,6 +27,8 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     private HashMap<String, Long> reservedMemorySpaces = new HashMap<>();
 
     public FileManagerContainer(String ip, int port, String name) throws IOException {
+        this.storageDirectory += "/" + name;
+        System.out.println("container name:" + name);
         this.containerName = name;
         this.socket = new Socket(ip, port);
         HashMap<String, Object> data = new HashMap<>();
@@ -46,6 +49,10 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         this.LoadBalancer = new LoadBalancerConn(this.socket, this);
         this.LoadBalancer.start();
         this.LoadBalancer.sendData(p);
+        boolean running = true;
+        while (running) {
+
+        }
     }
 
     @Override
@@ -69,8 +76,9 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     public void downloadFileChunk(String username, String filepath, int taskID) {
         try {
             Chunk c = Chunk.getFileAsChunk(filepath);
+            System.out.println("found file chunk " + c.index + "for " + c.fileName);
+
             LoadBalancer.sendData(new Packet(new DataWithID(c, taskID), PacketType.TASK_RESPONSE));
-            System.out.println("found file chunk for " + c.fileName);
         }
         catch (IOException | ClassNotFoundException e) {
             System.out.println("Unable to find file " + filepath);

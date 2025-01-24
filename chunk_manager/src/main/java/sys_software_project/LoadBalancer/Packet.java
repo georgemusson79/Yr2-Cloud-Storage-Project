@@ -6,7 +6,7 @@ import sys_software_project.PacketType;
 
 public class Packet implements Serializable {
 
-    private final PacketType requestType;
+    public PacketType requestType;
     public Object data;
     int totalPacketNumbers = 1;
     int packetNumber = 1;

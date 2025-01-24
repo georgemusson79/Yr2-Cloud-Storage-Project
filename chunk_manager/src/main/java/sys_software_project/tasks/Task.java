@@ -3,6 +3,7 @@ package sys_software_project.tasks;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 import sys_software_project.client.Status;
 
@@ -29,6 +30,26 @@ public abstract class Task extends Thread {
             this.setStatus(Status.WAITING);
             this.wait();
         }
+    }
+
+    protected void completeResponse(Object response) {
+        if (this.getStatus() != Status.WAITING) return;
+        this.setStatus(Status.PROCESSING);
+        this.response.complete(response);
+    }
+
+    protected Object awaitResponse() {
+        this.setStatus(Status.WAITING);
+        try {
+            Object res = this.response.get();
+            this.response = new CompletableFuture<>();
+            return res;
+        }
+        catch (InterruptedException | ExecutionException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+        return null;
     }
 
     public void addListener(PropertyChangeListener listener) {

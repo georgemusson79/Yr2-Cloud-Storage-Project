@@ -1,6 +1,7 @@
 package sys_software_project.LoadBalancer;
 
 import java.net.Socket;
+import java.sql.SQLException;
 import java.util.HashMap;
 
 import sys_software_project.Chunk;
@@ -31,6 +32,11 @@ public class ClientConn extends Connection {
         return this.sendData(new Packet(new DataWithID(msg, clientTaskID), PacketType.TASK_FAILED));
     }
 
+    public void terminate() {
+        System.out.println("client " + this.username + " disconnected");
+        loadBalancer.connections.remove(this);
+    }
+
     @Override
     public void handlePacket(Packet p) {
 
@@ -41,7 +47,7 @@ public class ClientConn extends Connection {
 
         switch (p.getRequestType()) {
         case DISCONNECT:
-            System.out.println("client " + this.username + " disconnected");
+            this.terminate();
             break;
         case UPLOAD_FILE:
             try {
@@ -88,6 +94,21 @@ public class ClientConn extends Connection {
             dataWithID = (DataWithID) p.data;
             this.loadBalancer.handleTaskResponse(dataWithID);
             break;
+        case REQUEST_FILENAMES:
+            taskID = (int) p.data;
+            Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
+            try {
+                String[] files = this.loadBalancer.db.getAllUserAccessibleFiles(this.username);
+                reqResponse.data = new DataWithID(files, taskID);
+
+            }
+            catch (SQLException e) {
+                reqResponse.data = new DataWithID("Unable to access SQL Server", taskID);
+                reqResponse.requestType = PacketType.TASK_FAILED;
+            }
+
+            this.sendData(reqResponse);
+
         default:
             break;
         }

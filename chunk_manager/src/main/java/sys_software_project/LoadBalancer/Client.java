@@ -3,11 +3,13 @@ package sys_software_project.LoadBalancer;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Array;
 import java.net.Socket;
 import java.net.UnknownHostException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -42,16 +44,48 @@ public final class Client implements ConnectsToLoadBalancer {
         Thread.sleep(5000);
         Client c = new Client("localhost", 50);
         c.login("tmp", "tmp");
-        c.uploadFile();
-        // c.downloadFile(null, null, null);
-        // c.downloadFile("C:/Users/george/Downloads/Screenshot (239).png", "Screenshot
-        // (239).png", "tmp");
-        // c.downloadFile("C:/Users/george/Downloads/Screenshot (250).png", "Screenshot
-        // (239).png", "tmp");
+        CompletableFuture<Object> await = new CompletableFuture<>();
+        c.uploadFile(await);
+        await.get();
+
+        String[] content = c.getUserFiles();
+        System.out.println("next");
+        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0], "tmp");
 
         while (true) {
+
         }
 
+    }
+
+    public String[] getUserFiles() throws InterruptedException, ExecutionException {
+        CompletableFuture<String[]> awaitList = new CompletableFuture<>();
+        Task t = new Task() {
+
+            public void sendFail(String msg) {
+                awaitList.complete(null);
+                super.sendFail(msg);
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                this.completeResponse(data);
+            }
+
+            @Override
+            public void doTask() {
+                LoadBalancer.sendData(new Packet(this.taskID, PacketType.REQUEST_FILENAMES));
+
+                String[] results = (String[]) this.awaitResponse();
+                System.out.println("fetched results");
+                awaitList.complete(results);
+            }
+
+        };
+
+        this.tasks.addTask(t);
+
+        return awaitList.get();
     }
 
     public void addUser(String username, String password) {
@@ -168,7 +202,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     // create file to store chukns
                     File f = new File(downloadPath);
                     if (!f.exists()) {
-                        if (!f.getParentFile().exists()) f.getParentFile().mkdirs();
+                        if (!(f.getParentFile() == null)) f.getParentFile().mkdirs();
                         try {
                             this.fos = new FileOutputStream(f);
                         }
@@ -201,8 +235,8 @@ public final class Client implements ConnectsToLoadBalancer {
 
                     }
 
-                    System.out.println("all chunks written");
                     this.fos.close();
+                    System.out.println("all chunks written");
 
                 }
                 catch (InterruptedException | ExecutionException | IOException | InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException | InvalidAlgorithmParameterException | IllegalBlockSizeException | BadPaddingException e) {
@@ -216,8 +250,8 @@ public final class Client implements ConnectsToLoadBalancer {
 
     }
 
-    public void uploadFile() {
-        this.tasks.addTask(new ClientUploadFile(this));
+    public void uploadFile(CompletableFuture<Object> onComplete) {
+        this.tasks.addTask(new ClientUploadFile(this, onComplete));
 
     }
 

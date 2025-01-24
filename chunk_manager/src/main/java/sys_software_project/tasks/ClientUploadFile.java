@@ -32,9 +32,11 @@ public class ClientUploadFile extends ClientTask {
     public int numContainerResponsesToWaitFor = 0;
     public int fileServerResponses = 0;
     ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();
+    private CompletableFuture<Object> onComplete;
 
-    public ClientUploadFile(Client client) {
+    public ClientUploadFile(Client client, CompletableFuture<Object> onComplete) {
         super(client);
+        this.onComplete = onComplete;
     }
 
     @Override
@@ -86,6 +88,7 @@ public class ClientUploadFile extends ClientTask {
             System.out.println("done uploading");
         else
             System.out.println("Unable to complete upload");
+        if (this.onComplete != null) this.onComplete.complete(true);
 
         this.setStatus(Status.COMPLETE);
 
@@ -95,7 +98,6 @@ public class ClientUploadFile extends ClientTask {
 
     @Override
     public void doTask() {
-
         this.client.LoadBalancer.sendData(new Packet(new FileUploadRequest(this.client.username, "/", 100, this.taskID, this.secretKey), PacketType.UPLOAD_FILE));
         this.setStatus(Status.WAITING);
 

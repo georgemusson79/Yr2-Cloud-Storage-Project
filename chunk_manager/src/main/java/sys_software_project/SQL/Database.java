@@ -14,8 +14,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -36,6 +38,20 @@ public class Database {
         else
             return null;
 
+    }
+
+    public void createProcs() throws SQLException {
+        String sql = """
+                CREATE OR REPLACE PROCEDURE clearTable(IN tableName TEXT) BEGIN
+                SET @query=CONCAT('DELETE FROM `', tableName,'`');
+                    PREPARE stmt FROM @query;
+                    EXECUTE stmt;
+                    DEALLOCATE PREPARE stmt;
+
+                END;
+                        """;
+
+        this.executeSQL(sql);
     }
 
     private void bindValues(PreparedStatement stmt, List<Pair<DataType, Object>> typeAndValue, int startingPlaceholder) throws SQLException {
@@ -101,7 +117,6 @@ public class Database {
 
     void resetDB() throws SQLException {
         this.executeSQL("DROP TABLE IF EXISTS " + userOwnedFilesTable);
-
         this.executeSQL("DROP TABLE IF EXISTS " + userTable);
 
     }
@@ -152,7 +167,20 @@ public class Database {
 
     }
 
-    public HashMap<String, Object> getFileChunk(String username, String filePath) throws SQLException {
+    public String[] getAllUserAccessibleFiles(String username) throws SQLException {
+        HashSet<String> files = new HashSet<>();
+        String SQL = "select filePath from ownedfiles where username=?";
+        PreparedStatement stmt = this.db.prepareStatement(SQL);
+        stmt.setString(1, username);
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            String file = rs.getString("filepath");
+            files.add(file);
+        }
+        return files.toArray(new String[0]);
+    }
+
+    public ArrayList<HashMap<String, Object>> getFileChunks(String username, String filePath) throws SQLException {
         String SQL = "select * from ownedfiles where username=? AND filePath=?";
         PreparedStatement stmt = this.db.prepareStatement(SQL);
         stmt.setString(1, username);
@@ -161,14 +189,20 @@ public class Database {
         if (rs.next() == false)
             return null;
         else {
-            HashMap<String, Object> hashMap = new HashMap<>();
-            hashMap.put("pathToFirstChunk", rs.getString("PathToFirstChunk"));
-            String secretKeyStr = rs.getString("SecretKey");
-            byte[] decodedKey = Base64.getDecoder().decode(secretKeyStr);
-            SecretKey originalKey = new SecretKeySpec(decodedKey, 0, decodedKey.length, "AES");
+            ArrayList<HashMap<String, Object>> files = new ArrayList<>();
+            do {
+                HashMap<String, Object> hashMap = new HashMap<>();
+                hashMap.put("pathToFirstChunk", rs.getString("PathToFirstChunk"));
+                String secretKeyStr = rs.getString("SecretKey");
+                byte[] decodedKey = Base64.getDecoder().decode(secretKeyStr);
+                SecretKey originalKey = new SecretKeySpec(decodedKey, 0, decodedKey.length, "AES");
 
-            hashMap.put("secretKey", originalKey);
-            return hashMap;
+                hashMap.put("secretKey", originalKey);
+                files.add(hashMap);
+            }
+
+            while (rs.next());
+            return files;
         }
     }
 
@@ -187,12 +221,21 @@ public class Database {
         }
     }
 
+    public void clearTable(String tableName) throws SQLException {
+        String sql = "CALL clearTable(?)";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, tableName);
+        stmt.executeUpdate();
+    }
+
     void init() throws SQLException {
         this.resetDB();
         String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(16),isAdmin BOOLEAN)";
         this.executeSQL(sql1);
         String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath TEXT, SecretKey TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
         this.executeSQL(sql2);
+        this.createProcs();
+        this.clearTable(userOwnedFilesTable);
     }
 
     void deleteTable() throws SQLException {
@@ -204,6 +247,8 @@ public class Database {
     public Database(String url, String username, String password, boolean init) throws SQLException {
         this.db = DriverManager.getConnection(url, username, password);
         if (init) this.init();
+        this.createProcs();
+        this.clearTable(userOwnedFilesTable);
 
     }
 

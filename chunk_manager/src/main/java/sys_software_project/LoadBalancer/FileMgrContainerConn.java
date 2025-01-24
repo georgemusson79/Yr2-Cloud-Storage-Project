@@ -15,7 +15,8 @@ import sys_software_project.Misc;
 public class FileMgrContainerConn extends Connection {
 
     public static void main(String[] args) throws IOException, InterruptedException {
-        Thread.sleep(1000);
+        // file containers cannot start at exactly the same time as each other
+        Thread.sleep((long) (1000 + Math.random() * 1000));
         String randomName = Misc.generateRandomString(16);
         String ip = (args.length > 0) ? args[0] : "localhost";
         FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName);

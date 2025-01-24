@@ -7,6 +7,7 @@ import java.rmi.UnknownHostException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
@@ -42,6 +43,7 @@ public class LoadBalancer {
     private TaskList tasks = new TaskList();
 
     public Object fileManagerContainerLock = new Object();
+    // name of file manager container with socket to file container
     public HashMap<String, FileMgrContainerConn> fileManagerContainers = new HashMap<>();
     public ArrayList<ClientConn> connections = new ArrayList<>();
     public boolean running = true;
@@ -49,6 +51,13 @@ public class LoadBalancer {
     private String password = "password";
     private String url = "jdbc:mysql://localhost:3306/FileServer";
     public Database db;
+
+    public int getNumFileContainersToUpload() {
+        if (this.fileManagerContainers.size() < this.numFileContainersToUpload)
+            return this.fileManagerContainers.size();
+        else
+            return this.numFileContainersToUpload;
+    }
 
     private void _handleInitialConnection(Socket s) throws IOException, ClassNotFoundException {
         Connection c = new Connection(s);
@@ -218,7 +227,7 @@ public class LoadBalancer {
             public void doTask() {
                 HashMap<String, Object> fileInfo;
                 try {
-                    fileInfo = db.getFileChunk(freq.username, freq.userFilePath);
+                    fileInfo = db.getFileChunks(freq.username, freq.userFilePath).get(0);
                 }
                 catch (SQLException e) {
                     fileInfo = null;
@@ -316,7 +325,7 @@ public class LoadBalancer {
             client.sendTaskFail("no file containers allocated, unable to continue", clientTaskID);
             return;
         }
-        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID, this.numFileContainersToUpload);
+        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID, this.getNumFileContainersToUpload());
         if (chunk.index == chunk.totalChunks - 1) this.userAllowedFileConns.remove(client.username);
         this.tasks.addTask(t);
     }
@@ -327,6 +336,13 @@ public class LoadBalancer {
 
         this.db = new Database(url, username, password, false);
         this.db.addUser("tmp", "tmp", true);
+
+        Thread commandThread = new Thread(() -> {
+            while (running) {
+                this.enterCommand();
+            }
+        });
+        commandThread.start();
 
         while (running) {
             Socket s = LoadBalancer.accept();
@@ -341,6 +357,13 @@ public class LoadBalancer {
             System.out.println(s.getRemoteSocketAddress().toString() + " connected");
         }
 
+    }
+
+    public void enterCommand() {
+        System.out.println("Enter command");
+        Scanner sc = new Scanner(System.in);
+        String command = sc.nextLine();
+        System.out.println("Command entered: " + command);
     }
 
 }
