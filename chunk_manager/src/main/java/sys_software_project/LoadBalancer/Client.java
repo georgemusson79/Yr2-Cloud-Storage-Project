@@ -49,6 +49,7 @@ public final class Client implements ConnectsToLoadBalancer {
         await.get();
 
         String[] content = c.getUserFiles();
+        c.shareFile("tmp2", c.getUserFiles()[0]);
         System.out.println("next");
         c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0], "tmp");
 
@@ -56,6 +57,49 @@ public final class Client implements ConnectsToLoadBalancer {
 
         }
 
+    }
+
+    public boolean shareFile(String username, String filePath) {
+        Task t = new Task() {
+
+            boolean res = false;
+
+            @Override
+            public void sendResponse(Object data) {
+                boolean res = (boolean) data;
+                this.res = res;
+                this.response.complete(res);
+
+            }
+
+            @Override
+            public void doTask() {
+                HashMap<String, Object> data = new HashMap<>();
+                data.put("whoTo", username);
+                data.put("filePath", filePath);
+
+                if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.SHARE_FILE))) {
+                    System.out.println("Unable to connect to server");
+                }
+                try {
+                    this.response.get();
+                    if (res)
+                        System.out.println("File shared successfully");
+                    else
+                        System.out.println("Unable to share file");
+
+                    this.setStatus(Status.COMPLETE);
+                }
+                catch (InterruptedException | ExecutionException e) {
+
+                    e.printStackTrace();
+                }
+            }
+
+        };
+
+        this.tasks.addTask(t);
+        return true;
     }
 
     public String[] getUserFiles() throws InterruptedException, ExecutionException {

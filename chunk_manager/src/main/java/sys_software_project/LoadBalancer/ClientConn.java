@@ -98,7 +98,7 @@ public class ClientConn extends Connection {
             taskID = (int) p.data;
             Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
             try {
-                String[] files = this.loadBalancer.db.getAllUserAccessibleFiles(this.username);
+                String[] files = this.loadBalancer.db.getAllUserOwnedFiles(this.username);
                 reqResponse.data = new DataWithID(files, taskID);
 
             }
@@ -108,6 +108,13 @@ public class ClientConn extends Connection {
             }
 
             this.sendData(reqResponse);
+            break;
+        case SHARE_FILE:
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
+            dataHashMap = (HashMap) dataWithID.data;
+            this.loadBalancer.shareFile((String) dataHashMap.get("whoTo"), this.username, (String) dataHashMap.get("filePath"), taskID, this);
+            break;
 
         default:
             break;

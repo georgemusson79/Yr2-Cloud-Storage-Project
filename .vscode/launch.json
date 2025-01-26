@@ -6,6 +6,27 @@
     "configurations": [
         {
             "type": "java",
+            "name": "Starter",
+            "request": "launch",
+            "mainClass": "sys_software_project.UI.Starter",
+            "projectName": "chunk_manager"
+        },
+        {
+            "type": "java",
+            "name": "App",
+            "request": "launch",
+            "mainClass": "chunk.manager/sys_software_project.UI.App",
+            "projectName": "chunk_manager"
+        },
+        {
+            "type": "java",
+            "name": "App",
+            "request": "launch",
+            "mainClass": "sys_software_project.UI.App",
+            "projectName": "chunk_manager"
+        },
+        {
+            "type": "java",
             "name": "Database",
             "request": "launch",
             "mainClass": "sys_software_project.SQL.Database",
@@ -50,6 +71,13 @@
             "request": "launch",
             "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
             "projectName": "chunk_manager"
+        },
+        {
+            "type": "java",
+            "name": "File Manager3",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "chunk_manager"
         }
     ],
     "compounds": [
@@ -88,6 +116,19 @@
                 "Client",
                 "File Manager",
                 "File Manager2"
+            ],
+            "stopAll": true
+        },
+        {
+            "name": "LoadBalancer/Client/FileContainer/FileContainer/FIleContainer",
+            "configurations": [
+                "LoadBalancer",
+                "Client",
+                "File Manager",
+                "File Manager2",
+                "File Manager3",
+                "File Manager3",
+                "File Manager3"
             ],
             "stopAll": true
         }

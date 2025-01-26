@@ -6,6 +6,7 @@ import java.net.Socket;
 import java.rmi.UnknownHostException;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
@@ -31,6 +32,10 @@ public class LoadBalancer {
     private int endsessionIDCount = 0;
     private int fileMgrIDCount = 0;
     private int numFileContainersToUpload = 4;
+
+    private String schedulingType = "roundRobin";
+
+    private int roundRobinIndex = 0;
 
     @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException, ClassNotFoundException, SQLException {
@@ -286,11 +291,25 @@ public class LoadBalancer {
             int numFileServersRequired = (this.fileManagerContainers.size() < this.numFileContainersToUpload) ? this.fileManagerContainers.size() : this.numFileContainersToUpload;
 
             int fileServersObtained = 0;
-            for (FileMgrContainerConn fileServer : this.fileManagerContainers.values()) {
-                fileServers.add(fileServer);
-                fileServersObtained++;
-                if (fileServersObtained > this.numFileContainersToUpload) break;
+
+            switch (this.schedulingType) {
+            case "roundRobin":
+                FileMgrContainerConn[] values = this.fileManagerContainers.values().toArray(new FileMgrContainerConn[0]);
+                while (fileServersObtained < numFileServersRequired) {
+                    if (values.length == 0) break;
+                    fileServers.add(values[this.roundRobinIndex]);
+                    roundRobinIndex++;
+                    fileServersObtained++;
+                    if (roundRobinIndex >= values.length) roundRobinIndex = 0;
+                }
+                break;
             }
+
+            // for (FileMgrContainerConn fileServer : this.fileManagerContainers.values()) {
+            // fileServers.add(fileServer);
+            // fileServersObtained++;
+            // if (fileServersObtained > this.numFileContainersToUpload) break;
+            // }
 
             FileMgrContainerConn[] res = (fileServersObtained == numFileServersRequired && fileServersObtained != 0) ? (FileMgrContainerConn[]) fileServers.toArray(new FileMgrContainerConn[0]) : null;
             return res;
@@ -299,7 +318,6 @@ public class LoadBalancer {
 
     public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
 
-        // TODO make work for multiple containers
         // TODO error handling if no continer
 
         FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
@@ -319,7 +337,7 @@ public class LoadBalancer {
 
     public synchronized void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) throws Exception {
         FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.username);
-        // TODO handle if no fileconns allowed
+
         if (fileConns == null) {
             System.err.println("no file containers allocated, unable to continue");
             client.sendTaskFail("no file containers allocated, unable to continue", clientTaskID);
@@ -336,6 +354,7 @@ public class LoadBalancer {
 
         this.db = new Database(url, username, password, false);
         this.db.addUser("tmp", "tmp", true);
+        this.db.addUser("tmp2", "tmp2", false);
 
         Thread commandThread = new Thread(() -> {
             while (running) {
@@ -364,6 +383,25 @@ public class LoadBalancer {
         Scanner sc = new Scanner(System.in);
         String command = sc.nextLine();
         System.out.println("Command entered: " + command);
+    }
+
+    public void shareFile(String whoTo, String ownername, String filePath, int clientTaskID, ClientConn client) {
+        Task t = new Task() {
+
+            @Override
+            public void doTask() {
+                boolean res = db.shareFile(whoTo, ownername, filePath);
+                client.sendData(new Packet(new DataWithID(res, clientTaskID), PacketType.TASK_RESPONSE));
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                throw new UnsupportedOperationException("Unimplemented");
+            }
+
+        };
+
+        this.tasks.addTask(t);
     }
 
 }

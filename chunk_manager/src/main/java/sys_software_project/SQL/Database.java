@@ -29,6 +29,7 @@ public class Database {
     private Connection db;
     String userTable = "User";
     String userOwnedFilesTable = "OwnedFiles";
+    String sharedFilesTable = "SharedFiles";
 
     ResultSet executeSQL(String SQL) throws SQLException {
         Statement stmt = db.createStatement();
@@ -167,7 +168,7 @@ public class Database {
 
     }
 
-    public String[] getAllUserAccessibleFiles(String username) throws SQLException {
+    public String[] getAllUserOwnedFiles(String username) throws SQLException {
         HashSet<String> files = new HashSet<>();
         String SQL = "select filePath from ownedfiles where username=?";
         PreparedStatement stmt = this.db.prepareStatement(SQL);
@@ -178,6 +179,17 @@ public class Database {
             files.add(file);
         }
         return files.toArray(new String[0]);
+    }
+
+    public boolean shareFile(String whoTo, String ownername, String filePath) {
+        List<Pair<DataType, Object>> args = List.of(new Pair<DataType, Object>(DataType.TEXT, whoTo), new Pair<DataType, Object>(DataType.TEXT, ownername), new Pair<DataType, Object>(DataType.TEXT, filePath));
+        try {
+            return this.insertInto(sharedFilesTable, args, true);
+        }
+        catch (SQLException e) {
+            System.out.println(e);
+            return false;
+        }
     }
 
     public ArrayList<HashMap<String, Object>> getFileChunks(String username, String filePath) throws SQLException {
@@ -221,6 +233,10 @@ public class Database {
         }
     }
 
+    public boolean grantAccess(String usernameTo, String ownername, String filePath) throws SQLException {
+        return false;
+    }
+
     public void clearTable(String tableName) throws SQLException {
         String sql = "CALL clearTable(?)";
         PreparedStatement stmt = this.db.prepareStatement(sql);
@@ -232,8 +248,10 @@ public class Database {
         this.resetDB();
         String sql1 = "create table if not exists " + userTable + " (Username VARCHAR(40) PRIMARY KEY, PasswordHash Text, Salt VARCHAR(16),isAdmin BOOLEAN)";
         this.executeSQL(sql1);
-        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath TEXT, SecretKey TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
+        String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath VARCHAR(200), SecretKey TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
         this.executeSQL(sql2);
+        String sql3 = "CREATE TABLE IF NOT EXISTS " + sharedFilesTable + " (Username VARCHAR(40), Ownername VARCHAR(40), FilePath VARCHAR(200), FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), UNIQUE (Username, Ownername, FilePath))";
+        this.executeSQL(sql3);
         this.createProcs();
         this.clearTable(userOwnedFilesTable);
     }
