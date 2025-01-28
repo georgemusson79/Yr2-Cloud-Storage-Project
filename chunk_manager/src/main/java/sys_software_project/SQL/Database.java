@@ -358,4 +358,37 @@ public class Database {
 
     }
 
+    public void deleteAllFilesAssociatedWithUser(String username) throws SQLException {
+        this.deleteUserOwnedFiles(username);
+        this.deleteUserSharedFiles(username);
+    }
+
+    public void deleteUserSharedFiles(String username) throws SQLException {
+        String sql = "DELETE from SharedFiles where username=? or Ownername=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, username);
+        stmt.setString(2, username);
+        stmt.executeUpdate();
+
+    }
+
+    public void deleteUserOwnedFiles(String username) throws SQLException {
+        String sql = "DELETE from OwnedFiles where username=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, username);
+        stmt.executeUpdate();
+
+    }
+
+    public void deleteUser(String username) throws SQLException {
+
+        this.deleteAllFilesAssociatedWithUser(username);
+
+        String sql = "DELETE from User where username=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, username);
+        stmt.executeUpdate();
+
+    }
+
 }

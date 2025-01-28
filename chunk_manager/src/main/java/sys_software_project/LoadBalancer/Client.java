@@ -57,10 +57,51 @@ public final class Client implements ConnectsToLoadBalancer {
         UserFile[] content2 = c.getUserFiles();
         c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0].name, "tmp");
 
+        c.deleteUser("tmp");
+
         while (true) {
 
         }
 
+    }
+
+    public boolean deleteUser(String username) {
+        Task t = new Task() {
+
+            boolean res = false;
+
+            @Override
+            public void sendResponse(Object data) {
+                boolean res = (boolean) data;
+                this.res = res;
+                this.response.complete(res);
+
+            }
+
+            @Override
+            public void doTask() {
+
+                if (!LoadBalancer.sendData(new Packet(new DataWithID(username, this.taskID), PacketType.DELETE_USER))) {
+                    System.out.println("Unable to connect to server");
+                }
+                try {
+                    this.response.get();
+                    if (res)
+                        System.out.println("User deleted successfully");
+                    else
+                        System.out.println("Unable to delete user");
+
+                    this.setStatus(Status.COMPLETE);
+                }
+                catch (InterruptedException | ExecutionException e) {
+                    e.printStackTrace();
+                }
+            }
+
+        };
+
+        this.tasks.addTask(t);
+        return true;
     }
 
     public boolean shareFile(String whoTo, String filePath, boolean canWrite, boolean canRead) {

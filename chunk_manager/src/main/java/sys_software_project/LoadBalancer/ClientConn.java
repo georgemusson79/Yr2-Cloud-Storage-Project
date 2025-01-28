@@ -126,6 +126,13 @@ public class ClientConn extends Connection {
             this.loadBalancer.shareFile(file, whoTo, taskID, this);
             break;
 
+        case DELETE_USER:
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
+            String userToDelete = (String) dataWithID.data;
+            this.loadBalancer.deleteUser(userToDelete, this, taskID);
+            break;
+
         default:
             break;
         }

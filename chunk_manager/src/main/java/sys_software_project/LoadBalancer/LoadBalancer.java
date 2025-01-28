@@ -317,6 +317,53 @@ public class LoadBalancer {
         return values[i];
     }
 
+    public synchronized void deleteUser(String username) throws SQLException {
+        this.db.deleteUser(username);
+        for (ClientConn conn : this.connections) {
+            if (conn.username.equals(username)) {
+                try {
+                    conn.disconnect();
+                }
+                catch (IOException e) {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
+    // delete user as a client task
+    public synchronized void deleteUser(String username, ClientConn client, int clientTaskID) {
+        Task t = new Task() {
+
+            @Override
+            public void doTask() {
+                if (username.equals(client.username)) {
+                    client.sendTaskFail("Cannot delete yourself", clientTaskID);
+                }
+
+                else {
+
+                    try {
+                        deleteUser(username);
+                        client.sendData(new Packet(new DataWithID(true, clientTaskID), PacketType.TASK_RESPONSE));
+                    }
+                    catch (SQLException e) {
+                        client.sendData(new Packet(new DataWithID(false, clientTaskID), PacketType.TASK_RESPONSE));
+                    }
+                }
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                throw new UnsupportedOperationException("Unimplemented");
+            }
+
+        };
+
+        this.tasks.addTask(t);
+    }
+
     public synchronized FileMgrContainerConn[] getFileServersForUpload() {
 
         ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();

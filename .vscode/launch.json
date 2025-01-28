@@ -6,6 +6,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "LocalDB",
+            "request": "launch",
+            "mainClass": "sys_software_project.client.LocalDB",
+            "projectName": "sys_software_project"
+        },
+        {
+            "type": "java",
             "name": "Current File",
             "request": "launch",
             "mainClass": "${file}"
