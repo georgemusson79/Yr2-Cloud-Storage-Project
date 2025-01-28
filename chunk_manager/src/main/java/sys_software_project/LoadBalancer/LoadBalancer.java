@@ -123,6 +123,10 @@ public class LoadBalancer {
 
     }
 
+    public boolean verifyFileExists(String owner, String path) throws SQLException {
+        return this.db.fileExists(owner, path);
+    }
+
     public void handleDownloadRequest(FileDownloadRequest freq, ClientConn client, int clientTaskID) {
         Task t = new Task() {
 
@@ -231,6 +235,26 @@ public class LoadBalancer {
 
             @Override
             public void doTask() {
+                try {
+                    boolean fileExists = verifyFileExists(freq.fileOwner, freq.userFilePath);
+                    if (!fileExists) {
+                        client.sendTaskFail("File does not exist", clientTaskID);
+                        return;
+                    }
+
+                    else {
+                        boolean canDownload = verifyUserCanDownload(client.username, freq);
+                        if (!canDownload) {
+                            client.sendTaskFail("User does not have permission to download file", clientTaskID);
+                            return;
+                        }
+                    }
+                }
+                catch (SQLException e) {
+                    client.sendTaskFail("Unable to access Database", clientTaskID);
+                    return;
+                }
+
                 HashMap<String, Object> fileInfo;
                 try {
                     fileInfo = db.getFileChunks(freq.fileOwner, freq.userFilePath).get(0);
@@ -434,6 +458,14 @@ public class LoadBalancer {
         System.arraycopy(ownedfiles, 0, allfiles, 0, ownedfiles.length);
         System.arraycopy(sharedfiles, 0, allfiles, ownedfiles.length, sharedfiles.length);
         return allfiles;
+    }
+
+    public boolean verifyUserCanDownload(String username, FileDownloadRequest freq) throws SQLException {
+        // check file exists
+        String owner = freq.fileOwner;
+        String path = freq.userFilePath;
+
+        return this.db.userHasPermissionToDownload(username, owner, path);
     }
 
 }

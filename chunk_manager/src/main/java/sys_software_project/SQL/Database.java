@@ -260,6 +260,25 @@ public class Database {
 
     }
 
+    public boolean fileExists(String owner, String filePath) throws SQLException {
+        String sql = "SELECT * from ownedfiles where username=? AND filePath=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, owner);
+        stmt.setString(2, filePath);
+        ResultSet rs = stmt.executeQuery();
+        return rs.next();
+    }
+
+    public boolean userHasBeenSharedFile(String username, String owner, String filePath) throws SQLException {
+        String sql = "SELECT * from SharedFiles where username=? AND Ownername=? AND FilePath=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+        stmt.setString(1, username);
+        stmt.setString(2, owner);
+        stmt.setString(3, filePath);
+        ResultSet rs = stmt.executeQuery();
+        return rs.next();
+    }
+
     public boolean getUserIsAdmin(String username) throws SQLException {
         String sql = "SELECT * from User where username=? AND isAdmin=1";
         PreparedStatement stmt = this.db.prepareStatement(sql);
@@ -307,6 +326,35 @@ public class Database {
         }
 
         return files.toArray(new UserFile[0]);
+
+    }
+
+    public boolean userHasPermissionToDownload(String username, String owner, String path) throws SQLException {
+        // check file exists
+        boolean exists = (owner.equals(username)) ? this.fileExists(owner, path) : this.userHasBeenSharedFile(username, owner, path);
+
+        if (!exists)
+            return false;
+
+        // if exists check if user can download file
+        else {
+            if (owner.equals(username))
+                return true;
+            else {
+                String sql = "SELECT * from SharedFiles where username=? AND Ownername=? AND FilePath=?";
+                PreparedStatement stmt = this.db.prepareStatement(sql);
+                stmt.setString(1, username);
+                stmt.setString(2, owner);
+                stmt.setString(3, path);
+                ResultSet rs = stmt.executeQuery();
+                if (rs.next()) {
+                    boolean canRead = rs.getBoolean("canRead");
+                    return canRead;
+                }
+                else
+                    return false;
+            }
+        }
 
     }
 
