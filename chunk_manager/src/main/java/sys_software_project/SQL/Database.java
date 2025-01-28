@@ -24,6 +24,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.w3c.dom.Text;
 
+import sys_software_project.client.UserFile;
+
 public class Database {
 
     private Connection db;
@@ -42,15 +44,7 @@ public class Database {
     }
 
     public void createProcs() throws SQLException {
-        String sql = """
-                CREATE OR REPLACE PROCEDURE clearTable(IN tableName TEXT) BEGIN
-                SET @query=CONCAT('DELETE FROM `', tableName,'`');
-                    PREPARE stmt FROM @query;
-                    EXECUTE stmt;
-                    DEALLOCATE PREPARE stmt;
-
-                END;
-                        """;
+        String sql = "CREATE OR REPLACE PROCEDURE clearTable(IN tableName TEXT) BEGIN SET @query=CONCAT('DELETE FROM `', tableName,'`'); PREPARE stmt FROM @query; EXECUTE stmt; DEALLOCATE PREPARE stmt; END;";
 
         this.executeSQL(sql);
     }
@@ -168,28 +162,24 @@ public class Database {
 
     }
 
-    public String[] getAllUserOwnedFiles(String username) throws SQLException {
-        HashSet<String> files = new HashSet<>();
-        String SQL = "select filePath from ownedfiles where username=?";
-        PreparedStatement stmt = this.db.prepareStatement(SQL);
+    public UserFile[] getAllUserOwnedFiles(String username) throws SQLException {
+        String sql = "SELECT * from ownedfiles where username=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
         stmt.setString(1, username);
         ResultSet rs = stmt.executeQuery();
+        ArrayList<UserFile> files = new ArrayList<>();
         while (rs.next()) {
-            String file = rs.getString("filepath");
+            String filePath = rs.getString("FilePath");
+            UserFile file = new UserFile(true, true, true, filePath, username);
             files.add(file);
         }
-        return files.toArray(new String[0]);
+        return files.toArray(new UserFile[0]);
     }
 
-    public boolean shareFile(String whoTo, String ownername, String filePath) {
-        List<Pair<DataType, Object>> args = List.of(new Pair<DataType, Object>(DataType.TEXT, whoTo), new Pair<DataType, Object>(DataType.TEXT, ownername), new Pair<DataType, Object>(DataType.TEXT, filePath));
-        try {
-            return this.insertInto(sharedFilesTable, args, true);
-        }
-        catch (SQLException e) {
-            System.out.println(e);
-            return false;
-        }
+    public boolean shareFile(UserFile file, String whoTo) throws SQLException {
+        List<Pair<DataType, Object>> args = List.of(new Pair<>(DataType.TEXT, whoTo), new Pair<>(DataType.TEXT, file.owner), new Pair<>(DataType.TEXT, file.name), new Pair<>(DataType.BOOLEAN, file.canRead), new Pair<>(DataType.BOOLEAN, file.canWrite));
+        return this.insertInto(sharedFilesTable, args, true);
+
     }
 
     public ArrayList<HashMap<String, Object>> getFileChunks(String username, String filePath) throws SQLException {
@@ -250,7 +240,7 @@ public class Database {
         this.executeSQL(sql1);
         String sql2 = "create table if not exists " + userOwnedFilesTable + " (Username VARCHAR(40), PathToFirstChunk VARCHAR(400), FilePath VARCHAR(200), SecretKey TEXT, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), PRIMARY KEY (Username, PathToFirstChunk))";
         this.executeSQL(sql2);
-        String sql3 = "CREATE TABLE IF NOT EXISTS " + sharedFilesTable + " (Username VARCHAR(40), Ownername VARCHAR(40), FilePath VARCHAR(200), FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), UNIQUE (Username, Ownername, FilePath))";
+        String sql3 = "CREATE TABLE IF NOT EXISTS " + sharedFilesTable + " (Username VARCHAR(40), Ownername VARCHAR(40), FilePath VARCHAR(200), canRead BOOLEAN, canWrite BOOLEAN, FOREIGN KEY (Username) REFERENCES " + userTable + "(Username), UNIQUE (Username, Ownername, FilePath))";
         this.executeSQL(sql3);
         this.createProcs();
         this.clearTable(userOwnedFilesTable);
@@ -296,6 +286,28 @@ public class Database {
         if (!passwordHash.equals(storedPasswordHash)) return false;
 
         return true;
+    }
+
+    // returns all files shared with a user
+    public UserFile[] getAllUserSharedFiles(String username) throws SQLException {
+        String sql = "SELECT * from SharedFiles where username=?";
+        PreparedStatement stmt = this.db.prepareStatement(sql);
+
+        stmt.setString(1, username);
+        ResultSet rs = stmt.executeQuery();
+        ArrayList<UserFile> files = new ArrayList<>();
+        while (rs.next()) {
+            String filePath = rs.getString("FilePath");
+            String owner = rs.getString("Ownername");
+            boolean canRead = rs.getBoolean("canRead");
+            boolean canWrite = rs.getBoolean("canWrite");
+
+            UserFile file = new UserFile(false, canWrite, canRead, filePath, owner);
+            files.add(file);
+        }
+
+        return files.toArray(new UserFile[0]);
+
     }
 
 }

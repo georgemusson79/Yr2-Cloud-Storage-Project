@@ -8,7 +8,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
-class App extends Application {
+public class App extends Application {
     @Override
     public void start(Stage primaryStage) {
         try {

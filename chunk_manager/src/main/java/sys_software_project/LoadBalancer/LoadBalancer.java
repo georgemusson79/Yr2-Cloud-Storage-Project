@@ -21,6 +21,7 @@ import sys_software_project.SQL.Database;
 import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
+import sys_software_project.client.UserFile;
 import sys_software_project.tasks.AddUserToDB;
 import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.RequestStorageSpace;
@@ -80,7 +81,7 @@ public class LoadBalancer {
 
                 // identifies what kind of client has connected and assigns them an id number
                 // and thread to listen to them on
-                case ClientType.END_USER:
+                case END_USER:
                     ClientConn clientConn = new ClientConn(c, this);
                     connections.add(clientConn);
                     clientConn.start();
@@ -89,7 +90,7 @@ public class LoadBalancer {
                     this.endsessionIDCount++;
                     break;
 
-                case ClientType.FILE_MANAGER:
+                case FILE_MANAGER:
                     HashMap<String, Object> response = new HashMap<>();
 
                     boolean success = true;
@@ -232,7 +233,7 @@ public class LoadBalancer {
             public void doTask() {
                 HashMap<String, Object> fileInfo;
                 try {
-                    fileInfo = db.getFileChunks(freq.username, freq.userFilePath).get(0);
+                    fileInfo = db.getFileChunks(freq.fileOwner, freq.userFilePath).get(0);
                 }
                 catch (SQLException e) {
                     fileInfo = null;
@@ -283,6 +284,15 @@ public class LoadBalancer {
 
     }
 
+    public synchronized FileMgrContainerConn roundRobinGetNextFileServer() {
+        FileMgrContainerConn[] values = this.fileManagerContainers.values().toArray(new FileMgrContainerConn[0]);
+        if (values.length == 0) return null;
+        if (roundRobinIndex >= values.length) roundRobinIndex = 0;
+        int i = roundRobinIndex;
+        roundRobinIndex++;
+        return values[i];
+    }
+
     public synchronized FileMgrContainerConn[] getFileServersForUpload() {
 
         ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();
@@ -292,17 +302,22 @@ public class LoadBalancer {
 
             int fileServersObtained = 0;
 
-            switch (this.schedulingType) {
-            case "roundRobin":
-                FileMgrContainerConn[] values = this.fileManagerContainers.values().toArray(new FileMgrContainerConn[0]);
-                while (fileServersObtained < numFileServersRequired) {
-                    if (values.length == 0) break;
-                    fileServers.add(values[this.roundRobinIndex]);
-                    roundRobinIndex++;
-                    fileServersObtained++;
-                    if (roundRobinIndex >= values.length) roundRobinIndex = 0;
+            while (fileServersObtained < numFileServersRequired) {
+                FileMgrContainerConn fileServer = null;
+                switch (this.schedulingType) {
+                case "roundRobin":
+
+                    fileServer = this.roundRobinGetNextFileServer();
+
+                    break;
+
+                default:
+                    break;
                 }
-                break;
+
+                if (fileServer == null) break;
+                fileServers.add(fileServer);
+                fileServersObtained++;
             }
 
             // for (FileMgrContainerConn fileServer : this.fileManagerContainers.values()) {
@@ -314,6 +329,7 @@ public class LoadBalancer {
             FileMgrContainerConn[] res = (fileServersObtained == numFileServersRequired && fileServersObtained != 0) ? (FileMgrContainerConn[]) fileServers.toArray(new FileMgrContainerConn[0]) : null;
             return res;
         }
+
     }
 
     public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
@@ -321,6 +337,7 @@ public class LoadBalancer {
         // TODO error handling if no continer
 
         FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
+
         if (fileServers == null) {
             client.sendTaskFail("Unable to connect to miniumum required file servers, abort", req.clientTaskID);
             return;
@@ -385,13 +402,19 @@ public class LoadBalancer {
         System.out.println("Command entered: " + command);
     }
 
-    public void shareFile(String whoTo, String ownername, String filePath, int clientTaskID, ClientConn client) {
+    public void shareFile(UserFile file, String whoTo, int clientTaskID, ClientConn client) {
         Task t = new Task() {
 
             @Override
             public void doTask() {
-                boolean res = db.shareFile(whoTo, ownername, filePath);
-                client.sendData(new Packet(new DataWithID(res, clientTaskID), PacketType.TASK_RESPONSE));
+                try {
+                    boolean res = db.shareFile(file, whoTo);
+                    client.sendData(new Packet(new DataWithID(res, clientTaskID), PacketType.TASK_RESPONSE));
+
+                }
+                catch (SQLException e) {
+                    client.sendData(new Packet(new DataWithID(false, clientTaskID), PacketType.TASK_RESPONSE));
+                }
             }
 
             @Override
@@ -402,6 +425,15 @@ public class LoadBalancer {
         };
 
         this.tasks.addTask(t);
+    }
+
+    public UserFile[] getAllFiles(String username) throws SQLException {
+        UserFile[] ownedfiles = db.getAllUserOwnedFiles(username);
+        UserFile[] sharedfiles = db.getAllUserSharedFiles(username);
+        UserFile[] allfiles = new UserFile[ownedfiles.length + sharedfiles.length];
+        System.arraycopy(ownedfiles, 0, allfiles, 0, ownedfiles.length);
+        System.arraycopy(sharedfiles, 0, allfiles, ownedfiles.length, sharedfiles.length);
+        return allfiles;
     }
 
 }

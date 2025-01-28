@@ -27,6 +27,7 @@ import sys_software_project.client.Status;
 import sys_software_project.tasks.ClientTask;
 import sys_software_project.tasks.ClientUploadFile;
 import sys_software_project.tasks.Task;
+import sys_software_project.client.UserFile;
 
 public final class Client implements ConnectsToLoadBalancer {
 
@@ -48,10 +49,13 @@ public final class Client implements ConnectsToLoadBalancer {
         c.uploadFile(await);
         await.get();
 
-        String[] content = c.getUserFiles();
-        c.shareFile("tmp2", c.getUserFiles()[0]);
-        System.out.println("next");
-        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0], "tmp");
+        UserFile[] content = c.getUserFiles();
+        c.shareFile("tmp2", c.getUserFiles()[0].name, true, true);
+        // System.out.println("next");
+
+        c.login("tmp2", "tmp2");
+        UserFile[] content2 = c.getUserFiles();
+        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0].name, "tmp");
 
         while (true) {
 
@@ -59,7 +63,7 @@ public final class Client implements ConnectsToLoadBalancer {
 
     }
 
-    public boolean shareFile(String username, String filePath) {
+    public boolean shareFile(String whoTo, String filePath, boolean canWrite, boolean canRead) {
         Task t = new Task() {
 
             boolean res = false;
@@ -74,9 +78,12 @@ public final class Client implements ConnectsToLoadBalancer {
 
             @Override
             public void doTask() {
+
+                // owner is null as the load balancer will determine the owner
+                UserFile file = new UserFile(false, canWrite, canRead, filePath, null);
                 HashMap<String, Object> data = new HashMap<>();
-                data.put("whoTo", username);
-                data.put("filePath", filePath);
+                data.put("file", file);
+                data.put("whoTo", whoTo);
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.SHARE_FILE))) {
                     System.out.println("Unable to connect to server");
@@ -102,8 +109,10 @@ public final class Client implements ConnectsToLoadBalancer {
         return true;
     }
 
-    public String[] getUserFiles() throws InterruptedException, ExecutionException {
-        CompletableFuture<String[]> awaitList = new CompletableFuture<>();
+    // returns a list of the all the files this user owns as well as files shared
+    // with them
+    public UserFile[] getUserFiles() throws InterruptedException, ExecutionException {
+        CompletableFuture<UserFile[]> awaitList = new CompletableFuture<>();
         Task t = new Task() {
 
             public void sendFail(String msg) {
@@ -118,9 +127,10 @@ public final class Client implements ConnectsToLoadBalancer {
 
             @Override
             public void doTask() {
+
                 LoadBalancer.sendData(new Packet(this.taskID, PacketType.REQUEST_FILENAMES));
 
-                String[] results = (String[]) this.awaitResponse();
+                UserFile[] results = (UserFile[]) this.awaitResponse();
                 System.out.println("fetched results");
                 awaitList.complete(results);
             }
@@ -199,7 +209,7 @@ public final class Client implements ConnectsToLoadBalancer {
         this.initialiseSessionID.complete(sessionID);
     }
 
-    public void downloadFile(String downloadPath, String filePath, String username) {
+    public void downloadFile(String downloadPath, String filePath, String owner) {
         ClientTask t = new ClientTask(this) {
             int loadBalancerTaskID;
             FileOutputStream fos;
@@ -219,7 +229,7 @@ public final class Client implements ConnectsToLoadBalancer {
                 try {
 
                     // verify file exists and download first chunk
-                    FileDownloadRequest freq = new FileDownloadRequest(username, filePath);
+                    FileDownloadRequest freq = new FileDownloadRequest(username, filePath, owner);
                     this.response = new CompletableFuture<>();
 
                     LoadBalancer.sendData(new Packet(new DataWithID(freq, taskID), PacketType.DOWNLOAD_FILE));
@@ -243,7 +253,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     if (this.key != null) c.decryptData(key);
                     this.loadBalancerTaskID = (int) hashMap.get("loadBalancerTaskID");
 
-                    // create file to store chukns
+                    // create file to store chunks
                     File f = new File(downloadPath);
                     if (!f.exists()) {
                         if (!(f.getParentFile() == null)) f.getParentFile().mkdirs();

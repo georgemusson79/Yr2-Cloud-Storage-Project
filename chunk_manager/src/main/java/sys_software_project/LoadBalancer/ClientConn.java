@@ -9,6 +9,7 @@ import sys_software_project.PacketType;
 import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
+import sys_software_project.client.UserFile;
 import sys_software_project.tasks.Task;
 
 //link to the client that the load balancer holds
@@ -98,12 +99,18 @@ public class ClientConn extends Connection {
             taskID = (int) p.data;
             Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
             try {
-                String[] files = this.loadBalancer.db.getAllUserOwnedFiles(this.username);
+                UserFile[] files = this.loadBalancer.getAllFiles(this.username);
                 reqResponse.data = new DataWithID(files, taskID);
 
+                if (files.length == 0) {
+                    reqResponse.data = new DataWithID("No files found", taskID);
+                    reqResponse.requestType = PacketType.TASK_FAILED;
+                }
+
             }
+
             catch (SQLException e) {
-                reqResponse.data = new DataWithID("Unable to access SQL Server", taskID);
+                reqResponse.data = new DataWithID("Error getting files", taskID);
                 reqResponse.requestType = PacketType.TASK_FAILED;
             }
 
@@ -112,8 +119,11 @@ public class ClientConn extends Connection {
         case SHARE_FILE:
             dataWithID = (DataWithID) p.data;
             taskID = (int) dataWithID.ID;
-            dataHashMap = (HashMap) dataWithID.data;
-            this.loadBalancer.shareFile((String) dataHashMap.get("whoTo"), this.username, (String) dataHashMap.get("filePath"), taskID, this);
+            HashMap<String, Object> info = (HashMap) dataWithID.data;
+            UserFile file = (UserFile) info.get("file");
+            file.owner = this.username;
+            String whoTo = (String) info.get("whoTo");
+            this.loadBalancer.shareFile(file, whoTo, taskID, this);
             break;
 
         default:

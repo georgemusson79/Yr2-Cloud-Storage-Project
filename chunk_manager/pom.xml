@@ -6,23 +6,27 @@
     <version>1.0-SNAPSHOT</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
     </properties>
     <dependencies>
 
         <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-            <version>2.11.0</version>
+            <groupId>org.jfxcore</groupId>
+            <artifactId>javafx</artifactId>
+            <version>18-ea+1</version>
+            <type>pom</type>
         </dependency>
 
 
         <dependency>
-            <groupId>org.openjfx</groupId>
+            <groupId>org.jfxcore</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <version>25-ea+1</version>
+            <version>18-ea+1</version>
         </dependency>
+
+
+
 
 
 
@@ -49,32 +53,15 @@
     </dependencies>
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.8.0</version>
-                <configuration>
-                    <release>21</release>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.openjfx</groupId>
-                <artifactId>javafx-maven-plugin</artifactId>
-                <version>0.0.6</version>
-                <executions>
-                    <execution>
-                        <!-- Default configuration for running -->
-                        <!-- Usage: mvn clean javafx:run -->
-                        <id>default-cli</id>
-                        <configuration>
-                            <mainClass>sys_software_project.UI.Starter</mainClass>
-                                  <args>
-                <arg>--add-opens=javafx.graphics/sys_software_project.UI</arg>
-            </args>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
+            
+                <plugin>
+        <groupId>org.openjfx</groupId>
+        <artifactId>javafx-maven-plugin</artifactId>
+        <version>0.0.1</version>
+        <configuration>
+            <mainClass>sys_software_project.UI.App</mainClass>
+        </configuration>
+    </plugin>
         </plugins>
     </build>
 </project>

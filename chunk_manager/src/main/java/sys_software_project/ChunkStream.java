@@ -15,7 +15,7 @@ public class ChunkStream {
         this.file = new File(path);
         this.fStream = new FileInputStream(this.file);
         this.chunkSzBytes = chunkSzBytes;
-        this.totalChunks = Math.ceilDiv(this.fStream.available(), chunkSzBytes);
+        this.totalChunks = (int) Math.ceil((double) this.fStream.available() / chunkSzBytes);
     }
 
     public String getFilename() {
