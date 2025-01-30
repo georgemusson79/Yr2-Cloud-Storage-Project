@@ -57,11 +57,22 @@ public final class Client implements ConnectsToLoadBalancer {
         UserFile[] content2 = c.getUserFiles();
         c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0].name, "tmp");
 
-        c.deleteUser("tmp");
+        c.deleteUser("tmp2");
 
         while (true) {
 
         }
+
+    }
+
+    public void commandRunner() throws IOException {
+        String os = System.getProperty("os.name");
+        String app = (os.equals("Windows")) ? "cmd.exe" : "bash";
+        ProcessBuilder pb = new ProcessBuilder(app);
+        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+        Process p = pb.start();
 
     }
 
@@ -227,7 +238,7 @@ public final class Client implements ConnectsToLoadBalancer {
 
     }
 
-    Client(String ip, int port) throws IOException, InterruptedException, ExecutionException {
+    public Client(String ip, int port) throws IOException, InterruptedException, ExecutionException {
         System.out.println("client");
         try {
             socket = new Socket(ip, port);

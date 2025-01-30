@@ -6,6 +6,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "MainController",
+            "request": "launch",
+            "mainClass": "sys_software_project.UI.MainController",
+            "projectName": "sys_software_project"
+        },
+        {
+            "type": "java",
             "name": "LocalDB",
             "request": "launch",
             "mainClass": "sys_software_project.client.LocalDB",

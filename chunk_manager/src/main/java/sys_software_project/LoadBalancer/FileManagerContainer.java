@@ -26,6 +26,9 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     private HashMap<String, Long> reservedMemorySpaces = new HashMap<>();
 
+    
+
+
     public FileManagerContainer(String ip, int port, String name) throws IOException {
         this.storageDirectory += "/" + name;
         System.out.println("container name:" + name);
