@@ -9,6 +9,7 @@ import java.net.UnknownHostException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -19,10 +20,19 @@ import javax.crypto.BadPaddingException;
 import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
+
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
+import sys_software_project.UI.ClientUI;
+import sys_software_project.UI.LoginController;
 import sys_software_project.client.FileDownloadRequest;
+import sys_software_project.client.LocalDB;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.ClientTask;
 import sys_software_project.tasks.ClientUploadFile;
@@ -38,30 +48,47 @@ public final class Client implements ConnectsToLoadBalancer {
     public String username;
     public boolean isAdmin;
     public boolean loggedIn = false;
+    private ClientUI ui;
+    public LocalDB db;
 
     private CompletableFuture<Integer> initialiseSessionID = new CompletableFuture<>();
+    private String ip;
+    private int port;
 
-    public static void main(String[] args) throws IOException, InterruptedException, ExecutionException {
-        Thread.sleep(5000);
+    public String getIP() {
+        return this.ip;
+    }
+
+    public int getPort() {
+        return this.port;
+    }
+
+    public static void main(String[] args) throws IOException, InterruptedException, ExecutionException, SQLException {
+        Thread.sleep(3000);
         Client c = new Client("localhost", 50);
-        c.login("tmp", "tmp");
-        CompletableFuture<Object> await = new CompletableFuture<>();
-        c.uploadFile(await);
-        await.get();
+        ClientUI.setClientInstance(c);
+        boolean connectionSuccess = c.connectToLoadBalancer();
+        ClientUI.init(connectionSuccess);
 
-        UserFile[] content = c.getUserFiles();
-        c.shareFile("tmp2", c.getUserFiles()[0].name, true, true);
-        // System.out.println("next");
+        // c.login("tmp", "tmp");
+        // CompletableFuture<Object> await = new CompletableFuture<>();
+        // c.uploadFile(await);
+        // await.get();
 
-        c.login("tmp2", "tmp2");
-        UserFile[] content2 = c.getUserFiles();
-        c.downloadFile("C:\\Users\\george\\Downloads\\Screenshot (239).png", c.getUserFiles()[0].name, "tmp");
+        // UserFile[] content = c.getUserFiles();
+        // c.shareFile("tmp2", c.getUserFiles()[0].name, true, true);
+        // // System.out.println("next");
 
-        c.deleteUser("tmp2");
+        // c.login("tmp2", "tmp2");
+        // UserFile[] content2 = c.getUserFiles();
+        // c.downloadFile("C:\Users\george\Downloads\Screenshot (239).png",
+        // c.getUserFiles()[0].name, "tmp");
 
-        while (true) {
+        // c.deleteUser("tmp2");
 
-        }
+        // while (true) {
+
+        // }
 
     }
 
@@ -168,7 +195,10 @@ public final class Client implements ConnectsToLoadBalancer {
         Task t = new Task() {
 
             public void sendFail(String msg) {
-                awaitList.complete(null);
+                if (msg.equals("No files found"))
+                    awaitList.complete(new UserFile[0]);
+                else
+                    awaitList.complete(null);
                 super.sendFail(msg);
             }
 
@@ -238,8 +268,15 @@ public final class Client implements ConnectsToLoadBalancer {
 
     }
 
-    public Client(String ip, int port) throws IOException, InterruptedException, ExecutionException {
+    public Client(String ip, int port) throws IOException, InterruptedException, ExecutionException, SQLException {
+        this.db = new LocalDB();
+        this.ip = ip;
+        this.port = port;
         System.out.println("client");
+
+    }
+
+    public boolean connectToLoadBalancer() {
         try {
             socket = new Socket(ip, port);
             System.out.println("connected");
@@ -250,11 +287,12 @@ public final class Client implements ConnectsToLoadBalancer {
             data.put("kind", this.getClientType());
             this.LoadBalancer.sendData(new Packet(data, PacketType.IDENTIFY));
             this.sessionID = initialiseSessionID.get();
+            return true;
         }
-        catch (UnknownHostException e) {
+        catch (IOException | InterruptedException | ExecutionException e) {
             System.out.println(e);
+            return false;
         }
-
     }
 
     public void init(int sessionID) {
@@ -356,12 +394,14 @@ public final class Client implements ConnectsToLoadBalancer {
 
     }
 
-    public void uploadFile(CompletableFuture<Object> onComplete) {
-        this.tasks.addTask(new ClientUploadFile(this, onComplete));
+    public void uploadFile(String filepath, CompletableFuture<Object> onComplete) {
+        this.tasks.addTask(new ClientUploadFile(this, onComplete, filepath));
 
     }
 
-    public void login(String username, String password) {
+    public boolean login(String username, String password) {
+
+        CompletableFuture<Boolean> await = new CompletableFuture<>();
         ClientTask loginTask = new ClientTask(this) {
 
             @Override
@@ -383,13 +423,22 @@ public final class Client implements ConnectsToLoadBalancer {
                         System.out.println("Successfully logged in as " + username);
                         this.client.username = username;
                         if (res.containsKey("isAdmin")) this.client.isAdmin = (boolean) res.get("isAdmin");
+                        try {
+                            db.setLogin(username, password);
+                        }
+                        catch (SQLException e) {
+
+                        }
+                        await.complete(true);
                     }
 
                     else {
                         System.err.println("Unable to login with provided credentials");
+                        await.complete(false);
                     }
                 }
                 catch (InterruptedException | ExecutionException e) {
+                    await.complete(false);
                 }
 
             }
@@ -397,10 +446,67 @@ public final class Client implements ConnectsToLoadBalancer {
         };
 
         this.tasks.addTask(loginTask);
+        try {
+            return await.get();
+        }
+        catch (InterruptedException | ExecutionException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+            return false;
+        }
     }
 
     @Override
     public ClientType getClientType() {
         return ClientType.END_USER;
+    }
+
+    public boolean register(String username2, String password) throws InterruptedException, ExecutionException {
+        CompletableFuture<Boolean> await = new CompletableFuture<>();
+        Task t = new Task() {
+
+            boolean res = false;
+
+            @Override
+            public void sendResponse(Object data) {
+                boolean res = (boolean) data;
+                this.res = res;
+                this.response.complete(res);
+
+            }
+
+            @Override
+            public void doTask() {
+                HashMap<String, Object> data = new HashMap<>();
+                data.put("username", username2);
+                data.put("password", password);
+
+                if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.REGISTER))) {
+                    System.out.println("Unable to connect to server");
+                    await.complete(false);
+                }
+                try {
+                    this.response.get();
+                    if (res) {
+                        System.out.println("User registered successfully");
+                        await.complete(true);
+                    }
+                    else {
+                        System.out.println("Unable to register new user");
+                        await.complete(false);
+                    }
+
+                    this.setStatus(Status.COMPLETE);
+                }
+                catch (InterruptedException | ExecutionException e) {
+
+                    e.printStackTrace();
+                }
+            }
+
+        };
+
+        this.tasks.addTask(t);
+        return await.get();
     }
 }

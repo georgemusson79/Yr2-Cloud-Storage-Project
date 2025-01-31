@@ -33,10 +33,12 @@ public class ClientUploadFile extends ClientTask {
     public int fileServerResponses = 0;
     ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();
     private CompletableFuture<Object> onComplete;
+    private String filepath;
 
-    public ClientUploadFile(Client client, CompletableFuture<Object> onComplete) {
+    public ClientUploadFile(Client client, CompletableFuture<Object> onComplete, String filepath) {
         super(client);
         this.onComplete = onComplete;
+        this.filepath = filepath;
     }
 
     @Override
@@ -116,7 +118,7 @@ public class ClientUploadFile extends ClientTask {
 
         try {
 
-            this.uploadFile("C:\\Users\\george\\Pictures\\Screenshots\\Screenshot (239).png");
+            this.uploadFile(filepath);
 
         }
         catch (ClassNotFoundException | IOException | InterruptedException | ExecutionException | InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException | InvalidAlgorithmParameterException | IllegalBlockSizeException | BadPaddingException e) {

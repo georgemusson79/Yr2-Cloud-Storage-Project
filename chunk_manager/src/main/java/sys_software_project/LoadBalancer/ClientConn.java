@@ -133,6 +133,13 @@ public class ClientConn extends Connection {
             this.loadBalancer.deleteUser(userToDelete, this, taskID);
             break;
 
+        case REGISTER:
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
+            dataHashMap = (HashMap) dataWithID.data;
+            this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), true, this, taskID);
+            break;
+
         default:
             break;
         }

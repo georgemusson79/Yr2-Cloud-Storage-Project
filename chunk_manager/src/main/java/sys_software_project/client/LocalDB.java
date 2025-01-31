@@ -50,7 +50,7 @@ public class LocalDB {
 
     private Connection db;
 
-    LocalDB() throws SQLException {
+    public LocalDB() throws SQLException {
         String url = "jdbc:sqlite:client.db";
         db = DriverManager.getConnection(url);
 

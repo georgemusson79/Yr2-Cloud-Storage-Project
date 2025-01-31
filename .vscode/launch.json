@@ -6,9 +6,23 @@
     "configurations": [
         {
             "type": "java",
+            "name": "ClientUI",
+            "request": "launch",
+            "mainClass": "sys_software_project.UI.ClientUI",
+            "projectName": "sys_software_project"
+        },
+        {
+            "type": "java",
             "name": "MainController",
             "request": "launch",
             "mainClass": "sys_software_project.UI.MainController",
+            "projectName": "sys_software_project"
+        },
+        {
+            "type": "java",
+            "name": "ClientLauncher",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.ClientLauncher",
             "projectName": "sys_software_project"
         },
         {
@@ -71,9 +85,9 @@
         {
             "name": "Compound",
             "configurations": [
-                "LoadBalancer",
+                "Client",
                 "FileMgrContainerConn",
-                "Client"
+                "LoadBalancer"
             ]
         },
         {
