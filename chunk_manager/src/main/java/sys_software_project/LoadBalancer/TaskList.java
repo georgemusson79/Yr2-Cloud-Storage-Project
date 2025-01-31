@@ -13,14 +13,14 @@ public class TaskList implements Runnable {
 
     private boolean async = true;
 
-    public void sendFail(DataWithID data) {
+    public synchronized void sendFail(DataWithID data) {
         int taskToUpdate = data.ID;
         String msg = (String) data.data;
         Task t = this.getTask(taskToUpdate);
         if (t != null)
             t.sendFail((String) msg);
         else
-            throw new ArrayIndexOutOfBoundsException("task not found");
+            System.out.println("task not found");
     }
 
     public void sendResponse(DataWithID data) {
@@ -30,17 +30,15 @@ public class TaskList implements Runnable {
         if (t != null)
             t.sendResponse(rawData);
         else
-            throw new ArrayIndexOutOfBoundsException("task not found");
+            System.out.println("task not found when sending response");
     }
 
     public synchronized void addTask(Task t) {
 
-        synchronized (this) {
-            boolean isEmpty = tasks.isEmpty();
-            tasks.add(t);
+        boolean isEmpty = tasks.isEmpty();
+        tasks.add(t);
 
-            if (isEmpty) new Thread(this).start();
-        }
+        if (isEmpty) new Thread(this).start();
 
     }
 
@@ -48,14 +46,19 @@ public class TaskList implements Runnable {
         // TODO: fix error when uploading file after login
         synchronized (this) {
             if (this.currentRunningTask == null) return;
-            this.tasks.remove(this.currentRunningTask.taskID);
-            this.tasksCount--;
+            this.tasks.remove(this.currentRunningTask);
+            // this.tasksCount--;
             this.currentRunningTask = null;
         }
     }
 
     public Task getTask(int index) {
-        return tasks.get(index);
+        try {
+            return tasks.get(index);
+        }
+        catch (IndexOutOfBoundsException e) {
+            return null;
+        }
     }
 
     TaskList() {

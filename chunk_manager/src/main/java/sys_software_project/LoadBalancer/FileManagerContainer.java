@@ -26,9 +26,6 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     private HashMap<String, Long> reservedMemorySpaces = new HashMap<>();
 
-    
-
-
     public FileManagerContainer(String ip, int port, String name) throws IOException {
         this.storageDirectory += "/" + name;
         System.out.println("container name:" + name);
@@ -63,19 +60,6 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         return ClientType.FILE_MANAGER;
     }
 
-    public void allocateSpace(long kb, int taskID, String username) {
-        boolean success = false;
-        if (this.availableSpaceKB - kb >= 0) {
-            success = true;
-            this.availableSpaceKB -= kb;
-            this.reservedMemorySpaces.put(username, kb);
-            System.out.println("space of " + kb + " allocated for " + username);
-        }
-
-        this.LoadBalancer.sendData(new Packet(new DataWithID(success, taskID), PacketType.TASK_RESPONSE));
-
-    }
-
     public void downloadFileChunk(String username, String filepath, int taskID) {
         try {
             Chunk c = Chunk.getFileAsChunk(filepath);
@@ -91,9 +75,8 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     }
 
     // secret key only needs to be sent on first file chunk upload
-    public void uploadFileChunk(Chunk chunk, String username, int taskID) throws IOException {
+    public void uploadFileChunk(Chunk chunk, String username) throws IOException {
 
-        // TODO: make it so that the user can make their own directories
         String filedir = this.storageDirectory + "/" + username + "/";
         boolean res;
         SecretKey key = null;
@@ -106,15 +89,13 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
                 data.put("userDisplayPath", chunk.fileName);
                 data.put("username", username);
                 data.put("secretKey", key);
-                data.put("fileSize", this.reservedMemorySpaces.get(username));
+                data.put("fileSize", chunk.data.length * chunk.totalChunks);
                 this.LoadBalancer.sendData(new Packet(data, PacketType.SQL_ADD_USER_FILE));
             }
 
             System.out.println("uploaded chunk for " + chunk.fileName);
 
-            if (chunk.index == chunk.totalChunks - 1) {
-                this.reservedMemorySpaces.remove(username);
-            }
+            if (chunk.index == chunk.totalChunks - 1) System.out.println(chunk.fileName + " fully uploaded");
 
             res = chunk.writeChunk(filedir);
 
@@ -124,12 +105,6 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             System.out.println(e);
             res = false;
         }
-
-        HashMap<String, Object> data = new HashMap<>();
-        data.put("serverID", this.ID);
-        data.put("response", res);
-        data.put("secretKey", key);
-        this.LoadBalancer.sendData(new Packet(new DataWithID(data, taskID), PacketType.TASK_RESPONSE));
 
     }
 

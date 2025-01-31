@@ -163,7 +163,7 @@ public class Database {
     }
 
     public UserFile[] getAllUserOwnedFiles(String username) throws SQLException {
-        String sql = "SELECT * from ownedfiles where username=?";
+        String sql = "SELECT DISTINCT FilePath from ownedfiles where username=?";
         PreparedStatement stmt = this.db.prepareStatement(sql);
         stmt.setString(1, username);
         ResultSet rs = stmt.executeQuery();

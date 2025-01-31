@@ -19,12 +19,10 @@ import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.SQL.Database;
 import sys_software_project.client.FileDownloadRequest;
-import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.client.UserFile;
 import sys_software_project.tasks.AddUserToDB;
 import sys_software_project.tasks.FileUpload;
-import sys_software_project.tasks.RequestStorageSpace;
 import sys_software_project.tasks.Task;
 import sys_software_project.tasks.TryLogin;
 
@@ -403,37 +401,36 @@ public class LoadBalancer {
 
     }
 
-    public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
+    public synchronized boolean handleFileChunkUpload(Chunk chunk, ClientConn client) {
+        if (chunk.index == 0) {
+            FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
+            if (fileServers == null) {
+                return false;
+            }
+            this.userAllowedFileConns.put(client.username, fileServers);
 
-        // TODO error handling if no continer
-
-        FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
-
-        if (fileServers == null) {
-            client.sendTaskFail("Unable to connect to miniumum required file servers, abort", req.clientTaskID);
-            return;
         }
 
-        for (FileMgrContainerConn fileServer : fileServers) {
-            Task t = new RequestStorageSpace(req, fileServer, client, this, fileServers.length);
-            this.tasks.addTask(t);
-        }
-
-        // t.begin(false);
-
-    }
-
-    public synchronized void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) throws Exception {
         FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.username);
-
-        if (fileConns == null) {
-            System.err.println("no file containers allocated, unable to continue");
-            client.sendTaskFail("no file containers allocated, unable to continue", clientTaskID);
-            return;
-        }
-        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID, this.getNumFileContainersToUpload());
+        // if last chunk remove user from allowed file conns
         if (chunk.index == chunk.totalChunks - 1) this.userAllowedFileConns.remove(client.username);
-        this.tasks.addTask(t);
+        if (fileConns.length == 0) return false;
+
+        boolean success = true;
+        String username = client.username;
+        HashMap<String, Object> data = new HashMap<>();
+        data.put("chunk", chunk);
+        data.put("username", username);
+
+        for (FileMgrContainerConn fileConn : fileConns) {
+            boolean res = fileConn.sendData(new Packet(data, PacketType.UPLOAD_FILE_CHUNK));
+            if (!res) {
+                success = false;
+                break;
+            }
+        }
+
+        return success;
     }
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {

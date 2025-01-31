@@ -72,6 +72,7 @@ public class FileUpload extends Task {
         }
         catch (InterruptedException | ExecutionException e) {
             // TODO Auto-generated catch block
+            this.client.sendData(new Packet(new DataWithID("Unable to connect to file servers", this.clientTaskID), PacketType.TASK_FAILED));
             e.printStackTrace();
         }
 

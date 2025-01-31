@@ -74,19 +74,21 @@ public class FileMgrContainerConn extends Connection {
 
             break;
         case SQL_ADD_USER_FILE:
-            mapData = (HashMap) p.data;
-            String username = (String) mapData.get("username");
-            String serverFilePath = (String) mapData.get("serverFilePath");
-            String userDisplayPath = (String) mapData.get("userDisplayPath");
-            long fileSizeKB = (long) mapData.get("fileSize");
-            SecretKey secretKey = (SecretKey) mapData.get("secretKey");
-
             try {
+                mapData = (HashMap) p.data;
+                String username = (String) mapData.get("username");
+                String serverFilePath = (String) mapData.get("serverFilePath");
+                String userDisplayPath = (String) mapData.get("userDisplayPath");
+                SecretKey secretKey = (SecretKey) mapData.get("secretKey");
+
                 this.loadBalancer.db.addFile(username, serverFilePath, userDisplayPath, secretKey);
+
             }
-            catch (SQLException e) {
-                e.printStackTrace();
+
+            catch (Exception e) {
+                System.out.println(e);
             }
+            break;
         default:
             break;
 

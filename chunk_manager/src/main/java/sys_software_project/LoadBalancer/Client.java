@@ -12,7 +12,9 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
@@ -27,6 +29,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import sys_software_project.Chunk;
+import sys_software_project.ChunkStream;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.UI.ClientUI;
@@ -64,7 +67,7 @@ public final class Client implements ConnectsToLoadBalancer {
     }
 
     public static void main(String[] args) throws IOException, InterruptedException, ExecutionException, SQLException {
-        Thread.sleep(3000);
+        Thread.sleep(1000);
         Client c = new Client("localhost", 50);
         ClientUI.setClientInstance(c);
         boolean connectionSuccess = c.connectToLoadBalancer();
@@ -394,9 +397,16 @@ public final class Client implements ConnectsToLoadBalancer {
 
     }
 
-    public void uploadFile(String filepath, CompletableFuture<Object> onComplete) {
-        this.tasks.addTask(new ClientUploadFile(this, onComplete, filepath));
+    public void uploadFile(String filepath) throws IOException {
+        // this.tasks.addTask(new ClientUploadFile(this, onComplete, filepath));
+        File f = new File(filepath);
 
+        ChunkStream stream = new ChunkStream(4000, filepath);
+        Chunk chunk;
+        while ((chunk = stream.getNextChunk()) != null) {
+            this.LoadBalancer.sendData(new Packet(chunk, PacketType.UPLOAD_FILE_CHUNK));
+            System.out.println("sent chunk " + chunk.index);
+        }
     }
 
     public boolean login(String username, String password) {
@@ -512,7 +522,7 @@ public final class Client implements ConnectsToLoadBalancer {
 
     public UserFile[] getuserOwnedFiles() throws InterruptedException, ExecutionException {
         UserFile[] files = this.getUserFiles();
-        ArrayList<UserFile> ownedFiles = new ArrayList<>();
+        HashSet<UserFile> ownedFiles = new HashSet<>();
         for (UserFile file : files) {
             if (file.owner.equals(this.username)) {
                 ownedFiles.add(file);

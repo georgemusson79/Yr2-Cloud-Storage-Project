@@ -98,6 +98,18 @@
                 "FileMgrContainerConn",
                 "Client"
             ]
+        },
+        {
+            "name": "5 file containers",
+            "configurations": [
+                "LoadBalancer",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn",
+                "Client"
+            ]
         }
     ]
 }

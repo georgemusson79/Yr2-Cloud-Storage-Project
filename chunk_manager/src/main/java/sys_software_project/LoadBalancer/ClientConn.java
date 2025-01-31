@@ -50,26 +50,11 @@ public class ClientConn extends Connection {
         case DISCONNECT:
             this.terminate();
             break;
-        case UPLOAD_FILE:
-            try {
-                FileUploadRequest req = (FileUploadRequest) p.data;
-                this.loadBalancer.handleFileUploadRequest(req, this);
-                System.out.println("done");
-            }
-            catch (ClassCastException e) {
-                System.out.println("data is not of the correct type");
-            }
 
-            break;
         case UPLOAD_FILE_CHUNK:
-            dataWithID = (DataWithID) p.data;
-            taskID = (int) dataWithID.ID;
-            Chunk chunk = (Chunk) dataWithID.data;
-            try {
-                this.loadBalancer.handleFileChunkUpload(chunk, this, taskID);
-            }
-            catch (Exception e) {
-            }
+            Chunk chunk = (Chunk) p.data;
+            this.loadBalancer.handleFileChunkUpload(chunk, this);
+
             break;
         case DOWNLOAD_FILE:
             dataWithID = (DataWithID) p.data;

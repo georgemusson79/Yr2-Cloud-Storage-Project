@@ -26,6 +26,7 @@ import javax.crypto.spec.SecretKeySpec;
 public class Chunk implements Serializable {
 
     public int index;
+    public String ownername;
     public int totalChunks;
     public String fileName;
     private byte[] iv = null;

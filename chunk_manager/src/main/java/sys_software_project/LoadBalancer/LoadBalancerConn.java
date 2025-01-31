@@ -86,6 +86,8 @@ public class LoadBalancerConn extends Connection {
 
     public void handlePacketAsFileManager(Packet p) throws IOException {
         FileManagerContainer c = (FileManagerContainer) client;
+        HashMap<String, Object> data = new HashMap<>();
+        String username;
 
         if (p.getRequestType() == PacketType.ASSIGN_ID) {
 
@@ -109,11 +111,6 @@ public class LoadBalancerConn extends Connection {
             return;
         }
 
-        HashMap<String, Object> data;
-        data = (HashMap) p.data;
-        int taskID = (int) data.get("taskID");
-        String username = (String) data.get("username");
-
         switch (p.getRequestType()) {
         case ACCEPT:
             break;
@@ -121,6 +118,9 @@ public class LoadBalancerConn extends Connection {
         case DISCONNECT:
             break;
         case DOWNLOAD_FILE:
+
+            int taskID = (int) data.get("taskID");
+            username = (String) data.get("username");
             String filePath = (String) data.get("serverFilePath");
             c.downloadFileChunk(username, filePath, taskID);
             break;
@@ -134,15 +134,12 @@ public class LoadBalancerConn extends Connection {
             break;
         case UPLOAD_FILE:
             break;
-        case ALLOCATE_SPACE:
 
-            long kb = (long) data.get("kb");
-
-            c.allocateSpace(kb, taskID, username);
-            break;
         case UPLOAD_FILE_CHUNK:
+            data = (HashMap) p.data;
             Chunk uploadChunk = (Chunk) data.get("chunk");
-            c.uploadFileChunk(uploadChunk, username, taskID);
+            username = (String) data.get("username");
+            c.uploadFileChunk(uploadChunk, username);
             break;
 
         default:
