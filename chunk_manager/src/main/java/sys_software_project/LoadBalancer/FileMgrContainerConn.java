@@ -9,6 +9,7 @@ import java.util.Random;
 import javax.crypto.SecretKey;
 
 import sys_software_project.Misc;
+import sys_software_project.PacketType;
 
 //handles all data recieved by the load balancer from the file managers
 
@@ -48,10 +49,7 @@ public class FileMgrContainerConn extends Connection {
         case DISCONNECT:
             System.out.println("file server " + this.name + " disconnected");
             break;
-        case ACCEPT:
-            break;
-        case ALLOCATE_SPACE:
-            break;
+
         case ASSIGN_ID:
             break;
         case DOWNLOAD_FILE:
@@ -62,10 +60,7 @@ public class FileMgrContainerConn extends Connection {
             break;
         case NULL:
             break;
-        case REJECT:
-            break;
-        case UPLOAD_FILE:
-            break;
+
         case TASK_RESPONSE:
             if (p.data instanceof Boolean) {
                 System.out.println("here");
@@ -88,6 +83,11 @@ public class FileMgrContainerConn extends Connection {
             catch (Exception e) {
                 System.out.println(e);
             }
+            break;
+
+        case CLIENT_UPDATE_FILES:
+            String username = (String) p.data;
+            for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendData(new Packet(null, PacketType.CLIENT_UPDATE_FILES));
             break;
         default:
             break;

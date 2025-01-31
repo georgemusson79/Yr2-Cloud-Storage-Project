@@ -95,9 +95,12 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
             System.out.println("uploaded chunk for " + chunk.fileName);
 
-            if (chunk.index == chunk.totalChunks - 1) System.out.println(chunk.fileName + " fully uploaded");
-
             res = chunk.writeChunk(filedir);
+
+            if (chunk.index == chunk.totalChunks - 1) {
+                System.out.println(chunk.fileName + " fully uploaded");
+                this.LoadBalancer.sendData(new Packet(username, PacketType.CLIENT_UPDATE_FILES));
+            }
 
         }
 

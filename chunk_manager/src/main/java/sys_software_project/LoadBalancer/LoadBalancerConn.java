@@ -7,6 +7,8 @@ import java.util.HashMap;
 
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
+import sys_software_project.UI.MainScreenController;
+import sys_software_project.client.UserFile;
 
 public class LoadBalancerConn extends Connection {
 
@@ -26,9 +28,7 @@ public class LoadBalancerConn extends Connection {
         case DEBUG:
             System.out.println("DEBUG: recieved packet");
             break;
-        case ACCEPT:
 
-            break;
         case ASSIGN_ID:
             System.out.println("Assigned ID of " + p.data);
             c.init((int) p.data);
@@ -43,10 +43,7 @@ public class LoadBalancerConn extends Connection {
             break;
         case NULL:
             break;
-        case REJECT:
-            break;
-        case UPLOAD_FILE:
-            break;
+
         case TASK_RESPONSE:
             data = (DataWithID) p.data;
             c.tasks.sendResponse(data);
@@ -54,6 +51,10 @@ public class LoadBalancerConn extends Connection {
         case TASK_FAILED:
             data = (DataWithID) p.data;
             c.tasks.sendFail(data);
+            break;
+
+        case CLIENT_UPDATE_FILES:
+            c.ui.updateFiles = true;
             break;
         default:
             break;
@@ -112,8 +113,6 @@ public class LoadBalancerConn extends Connection {
         }
 
         switch (p.getRequestType()) {
-        case ACCEPT:
-            break;
 
         case DISCONNECT:
             break;
@@ -129,10 +128,6 @@ public class LoadBalancerConn extends Connection {
         case INVALID_RESPONSE:
             break;
         case NULL:
-            break;
-        case REJECT:
-            break;
-        case UPLOAD_FILE:
             break;
 
         case UPLOAD_FILE_CHUNK:

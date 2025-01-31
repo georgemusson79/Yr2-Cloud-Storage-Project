@@ -14,12 +14,15 @@ import javafx.stage.Stage;
 import sys_software_project.LoadBalancer.Client;
 import sys_software_project.SQL.Pair;
 import sys_software_project.client.UserFile;
+import javafx.animation.AnimationTimer;
 
 public class ClientUI extends Application {
     private static boolean connectionSuccess;
     private static Client clientInstance;
     private Client client;
     Stage primaryStage;
+    public Controller controller;
+    public boolean updateFiles = false;
 
     public static void dialogue(String headerMsg, String contentMsg, String title, Alert.AlertType type) {
 
@@ -39,12 +42,14 @@ public class ClientUI extends Application {
         Scene scene = new Scene(root);
         primaryStage.setScene(scene);
         primaryStage.show();
+        this.controller = controller;
     }
 
     @Override
     public void start(Stage primaryStage) throws IOException, InterruptedException, ExecutionException {
         this.primaryStage = primaryStage;
         this.client = clientInstance;
+        this.client.ui = this;
         if (connectionSuccess) {
             try {
                 Pair<String, String> login = client.db.fetchLastLogin();
@@ -77,6 +82,31 @@ public class ClientUI extends Application {
             System.exit(1);
         }
 
+        // Start the frame updater
+        startFrameUpdater();
+    }
+
+    private void startFrameUpdater() {
+        AnimationTimer timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (updateFiles) {
+                    updateFiles = false;
+                    if (controller.getClass() == MainScreenController.class) {
+                        MainScreenController ctrler = (MainScreenController) controller;
+                        try {
+                            System.out.println("files updating");
+                            ctrler.displayUserOwnedFiles();
+                        }
+                        catch (InterruptedException | ExecutionException e) {
+                            // TODO Auto-generated catch block
+                            e.printStackTrace();
+                        }
+                    }
+                }
+            }
+        };
+        timer.start();
     }
 
     public static void setClientInstance(Client client) {

@@ -70,73 +70,75 @@ public class MainScreenController extends Controller {
 
             }
         }
-        displayUserOwnedFiles();
     }
 
-    public void displayUserOwnedFiles() {
-
+    public void displayFiles(UserFile[] files) {
         if (filesPane.getChildren().size() > 0) {
             filesPane.getChildren().clear();
         }
 
-        try {
-            UserFile[] files = client.getuserOwnedFiles();
-            if (files.length == 0) {
-                uploadLabel.visibleProperty().setValue(true);
-            }
-            else {
-                uploadLabel.visibleProperty().setValue(false);
-
-                ScrollPane scrollPane = new ScrollPane();
-                scrollPane.setFitToWidth(true);
-                scrollPane.setPannable(true);
-
-                // render files in the UI
-                FlowPane flowPane = new FlowPane();
-                flowPane.setHgap(10);
-                flowPane.setVgap(10);
-                flowPane.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
-                scrollPane.setContent(flowPane);
-                filesPane.getChildren().add(scrollPane);
-                AnchorPane.setTopAnchor(scrollPane, 0.0);
-                AnchorPane.setBottomAnchor(scrollPane, 0.0);
-                AnchorPane.setLeftAnchor(scrollPane, 0.0);
-                AnchorPane.setRightAnchor(scrollPane, 0.0);
-
-                for (UserFile file : files) {
-                    Label fileName = new Label(file.name);
-                    fileName.setStyle("-fx-font-size: 10px;");
-                    fileName.setMaxWidth(40);
-                    fileName.setEllipsisString("...");
-                    fileName.setWrapText(true);
-                    fileName.setAlignment(javafx.geometry.Pos.CENTER);
-                    FileVBox fileVBox = new FileVBox(file, 5);
-
-                    fileVBox.setOnMouseClicked(event -> {
-                        System.out.println(file.name);
-                        this.currentlySelectedFile = file.name;
-                    });
-
-                    ImageView imageIcon = new ImageView("file.png");
-                    imageIcon.setFitHeight(50);
-                    imageIcon.setFitWidth(30);
-
-                    fileVBox.getChildren().add(imageIcon);
-                    fileVBox.getChildren().add(fileName);
-                    flowPane.getChildren().add(fileVBox);
-                }
-
-            }
-        }
-        catch (ExecutionException | InterruptedException e) {
+        if (files.length == 0) {
             uploadLabel.visibleProperty().setValue(true);
         }
+        else {
+            uploadLabel.visibleProperty().setValue(false);
+
+            ScrollPane scrollPane = new ScrollPane();
+            scrollPane.setFitToWidth(true);
+            scrollPane.setPannable(true);
+
+            // render files in the UI
+            FlowPane flowPane = new FlowPane();
+            flowPane.setHgap(10);
+            flowPane.setVgap(10);
+            flowPane.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
+            scrollPane.setContent(flowPane);
+            filesPane.getChildren().add(scrollPane);
+            AnchorPane.setTopAnchor(scrollPane, 0.0);
+            AnchorPane.setBottomAnchor(scrollPane, 0.0);
+            AnchorPane.setLeftAnchor(scrollPane, 0.0);
+            AnchorPane.setRightAnchor(scrollPane, 0.0);
+
+            for (UserFile file : files) {
+                Label fileName = new Label(file.name);
+                fileName.setStyle("-fx-font-size: 10px;");
+                fileName.setMaxWidth(40);
+                fileName.setEllipsisString("...");
+                fileName.setWrapText(true);
+                fileName.setAlignment(javafx.geometry.Pos.CENTER);
+                FileVBox fileVBox = new FileVBox(file, 5);
+
+                fileVBox.setOnMouseClicked(event -> {
+                    System.out.println(file.name);
+                    this.currentlySelectedFile = file.name;
+                });
+
+                ImageView imageIcon = new ImageView("file.png");
+                imageIcon.setFitHeight(50);
+                imageIcon.setFitWidth(30);
+
+                fileVBox.getChildren().add(imageIcon);
+                fileVBox.getChildren().add(fileName);
+                flowPane.getChildren().add(fileVBox);
+            }
+
+        }
+
+    }
+
+    public void displayUserOwnedFiles() throws InterruptedException, ExecutionException {
+        this.displayFiles(this.client.getuserOwnedFiles());
     }
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         header.setText("Welcome " + client.username + "  Connected to: " + client.getIP() + ":" + client.getPort());
-        displayUserOwnedFiles();
+        try {
+            displayUserOwnedFiles();
+        }
+        catch (InterruptedException | ExecutionException e) {
+
+        }
 
     }
 

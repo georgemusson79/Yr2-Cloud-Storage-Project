@@ -38,7 +38,7 @@ import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.LocalDB;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.ClientTask;
-import sys_software_project.tasks.ClientUploadFile;
+
 import sys_software_project.tasks.Task;
 import sys_software_project.client.UserFile;
 
@@ -51,7 +51,7 @@ public final class Client implements ConnectsToLoadBalancer {
     public String username;
     public boolean isAdmin;
     public boolean loggedIn = false;
-    private ClientUI ui;
+    public ClientUI ui;
     public LocalDB db;
 
     private CompletableFuture<Integer> initialiseSessionID = new CompletableFuture<>();
