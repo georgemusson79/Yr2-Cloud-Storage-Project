@@ -2,6 +2,7 @@ package sys_software_project.UI;
 
 import java.io.File;
 import java.net.URL;
+import java.util.List;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -11,7 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TitledPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import sys_software_project.LoadBalancer.Client;
@@ -38,29 +39,35 @@ public class MainScreenController extends Controller {
         fileChooser.setTitle("Upload File");
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("All Files", "*.*"));
         fileChooser.setInitialDirectory(new java.io.File(System.getProperty("user.home")));
-        File file = fileChooser.showOpenDialog(this.clientUI.primaryStage);
+        List<File> files = fileChooser.showOpenMultipleDialog(this.clientUI.primaryStage);
 
-        if (file != null) {
-            CompletableFuture<Object> onComplete = new CompletableFuture<>();
-            client.uploadFile(file.getAbsolutePath(), onComplete);
-            try {
-                onComplete.get();
-            }
-            catch (InterruptedException | ExecutionException e) {
+        // TODO: fix bug where server crashes if file is 0kb
+
+        for (File file : files) {
+
+            if (file != null) {
+                CompletableFuture<Object> onComplete = new CompletableFuture<>();
+                client.uploadFile(file.getAbsolutePath(), onComplete);
+                try {
+                    onComplete.get();
+                }
+                catch (InterruptedException | ExecutionException e) {
+
+                }
 
             }
-            displayFiles();
         }
+        displayUserOwnedFiles();
     }
 
-    public void displayFiles() {
+    public void displayUserOwnedFiles() {
 
         if (filesPane.getChildren().size() > 0) {
             filesPane.getChildren().clear();
         }
 
         try {
-            UserFile[] files = client.getUserFiles();
+            UserFile[] files = client.getuserOwnedFiles();
             if (files.length == 0) {
                 uploadLabel.visibleProperty().setValue(true);
             }
@@ -68,8 +75,10 @@ public class MainScreenController extends Controller {
                 uploadLabel.visibleProperty().setValue(false);
 
                 // render files in the UI
-                HBox hBox = new HBox(10);
-                hBox.paddingProperty().setValue(new javafx.geometry.Insets(10, 10, 10, 10));
+                FlowPane flowPane = new FlowPane();
+                flowPane.setHgap(10);
+                flowPane.setVgap(10);
+                flowPane.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
 
                 for (UserFile file : files) {
                     Label fileName = new Label(file.name);
@@ -90,10 +99,10 @@ public class MainScreenController extends Controller {
 
                     fileVBox.getChildren().add(imageIcon);
                     fileVBox.getChildren().add(fileName);
-                    hBox.getChildren().add(fileVBox);
+                    flowPane.getChildren().add(fileVBox);
                 }
 
-                filesPane.getChildren().add(hBox);
+                filesPane.getChildren().add(flowPane);
             }
         }
         catch (ExecutionException | InterruptedException e) {
@@ -104,7 +113,7 @@ public class MainScreenController extends Controller {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         header.setText("Welcome " + client.username + "  Connected to: " + client.getIP() + ":" + client.getPort());
-        displayFiles();
+        displayUserOwnedFiles();
 
     }
 

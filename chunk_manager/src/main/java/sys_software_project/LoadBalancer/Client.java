@@ -509,4 +509,15 @@ public final class Client implements ConnectsToLoadBalancer {
         this.tasks.addTask(t);
         return await.get();
     }
+
+    public UserFile[] getuserOwnedFiles() throws InterruptedException, ExecutionException {
+        UserFile[] files = this.getUserFiles();
+        ArrayList<UserFile> ownedFiles = new ArrayList<>();
+        for (UserFile file : files) {
+            if (file.owner.equals(this.username)) {
+                ownedFiles.add(file);
+            }
+        }
+        return ownedFiles.toArray(new UserFile[ownedFiles.size()]);
+    }
 }
