@@ -26,6 +26,11 @@ public class ClientUI extends Application {
     Stage primaryStage;
     public Controller controller;
     public boolean updateFiles = false;
+    private String displayError = null;
+
+    public void setDisplayError(String error) {
+        this.displayError = error;
+    }
 
     @SuppressWarnings("unchecked")
     public Dialog dialogWithTextField(String title, String header) {
@@ -122,6 +127,12 @@ public class ClientUI extends Application {
         AnimationTimer timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
+
+                if (displayError != null) {
+                    dialogue("Error", displayError, "Error", Alert.AlertType.ERROR);
+                    displayError = null;
+                }
+
                 if (updateFiles) {
                     updateFiles = false;
                     if (controller.getClass() == MainScreenController.class) {

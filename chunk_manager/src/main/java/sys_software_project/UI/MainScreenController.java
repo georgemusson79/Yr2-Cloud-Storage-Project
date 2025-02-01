@@ -12,14 +12,17 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -64,8 +67,10 @@ public class MainScreenController extends Controller {
         File downloadLocation = fileChooser.showSaveDialog(this.clientUI.primaryStage);
         if (downloadLocation != null) {
             String downloadPath = downloadLocation.getAbsolutePath();
-            this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner);
+            String res = this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner);
+            if (res != null) ClientUI.dialogue("Error", res, "Error", AlertType.ERROR);
         }
+
     }
 
     @FXML
@@ -102,9 +107,23 @@ public class MainScreenController extends Controller {
         }
 
         Dialog shareDialog = clientUI.dialogWithTextField("Share File", "Enter the username of the user you want to share the file with");
+        CheckBox readCheckBox = new CheckBox("Can Read");
+        CheckBox writeCheckBox = new CheckBox("Can Write");
+        HBox checkBoxes = new HBox();
+        checkBoxes.setSpacing(10);
+        checkBoxes.getChildren().addAll(readCheckBox, writeCheckBox);
+        VBox vbox = new VBox();
+        vbox.setSpacing(10);
+        vbox.getChildren().addAll(shareDialog.getDialogPane().getContent(), checkBoxes);
+        shareDialog.getDialogPane().setContent(vbox);
+
         shareDialog.showAndWait().ifPresent(response -> {
             if (response != null) {
                 String username = response.toString();
+                boolean canRead = readCheckBox.isSelected();
+                boolean canWrite = writeCheckBox.isSelected();
+                System.out.println(canRead);
+                System.out.println(canWrite);
 
                 if (username.equals(client.username)) {
                     ClientUI.dialogue("Invalid username", "You cannot share a file with yourself", "Error", javafx.scene.control.Alert.AlertType.ERROR);
@@ -115,7 +134,7 @@ public class MainScreenController extends Controller {
                 }
 
                 else {
-                    boolean res = this.client.shareFile(username, currentlySelectedFile.name, true, true);
+                    boolean res = this.client.shareFile(username, currentlySelectedFile.name, canWrite, canRead);
 
                     // TODO: fix always true
                     if (res)

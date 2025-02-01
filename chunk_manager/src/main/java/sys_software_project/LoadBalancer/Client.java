@@ -22,6 +22,7 @@ import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import javafx.scene.control.Alert.AlertType;
 import sys_software_project.Chunk;
 import sys_software_project.ChunkStream;
 import sys_software_project.ClientType;
@@ -288,11 +289,27 @@ public final class Client implements ConnectsToLoadBalancer {
         this.initialiseSessionID.complete(sessionID);
     }
 
-    public void downloadFile(String downloadPath, String filePath, String owner) {
+    public String downloadFile(String downloadPath, String filePath, String owner) {
+        CompletableFuture<String> await = new CompletableFuture<>();
         ClientTask t = new ClientTask(this) {
             int loadBalancerTaskID;
             FileOutputStream fos;
             SecretKey key = null;
+
+            @Override
+            public void sendFail(String msg) {
+                super.sendFail(msg);
+                if (this.fos != null) {
+                    try {
+                        this.fos.close();
+                    }
+                    catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
+
+                await.complete(msg);
+            }
 
             @Override
             public void sendResponse(Object data) {
@@ -370,6 +387,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     this.fos.flush();
                     this.fos.close();
                     logger.log(Level.INFO, "all chunks written");
+                    await.complete(null);
 
                 }
                 catch (InterruptedException | ExecutionException | IOException | InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException | InvalidAlgorithmParameterException | IllegalBlockSizeException | BadPaddingException e) {
@@ -380,6 +398,13 @@ public final class Client implements ConnectsToLoadBalancer {
         };
 
         this.tasks.addTask(t);
+
+        try {
+            return await.get();
+        }
+        catch (InterruptedException | ExecutionException e) {
+            return null;
+        }
 
     }
 
