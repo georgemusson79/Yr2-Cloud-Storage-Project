@@ -9,20 +9,29 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 import sys_software_project.LoadBalancer.Client;
+import sys_software_project.SQL.Pair;
 import sys_software_project.client.UserFile;
 
 public class MainScreenController extends Controller {
 
-    private String currentlySelectedFile;
+    private String switchView = "user files";
+
+    private UserFile currentlySelectedFile;
 
     @FXML
     private TitledPane header;
@@ -32,6 +41,9 @@ public class MainScreenController extends Controller {
 
     @FXML
     private AnchorPane filesPane;
+
+    @FXML
+    private Label switchViewLabel;
 
     MainScreenController(Client client) {
         super(client);
@@ -46,13 +58,13 @@ public class MainScreenController extends Controller {
 
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Download File");
-        fileChooser.setInitialFileName(currentlySelectedFile);
+        fileChooser.setInitialFileName(currentlySelectedFile.name);
         fileChooser.setInitialDirectory(new java.io.File(System.getProperty("user.home")));
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("All Files", "*.*"));
         File downloadLocation = fileChooser.showSaveDialog(this.clientUI.primaryStage);
         if (downloadLocation != null) {
             String downloadPath = downloadLocation.getAbsolutePath();
-            this.client.downloadFile(downloadPath, currentlySelectedFile, client.username);
+            this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner);
         }
     }
 
@@ -60,6 +72,71 @@ public class MainScreenController extends Controller {
     public void logoutHandler() throws IOException {
         this.client.logout();
         clientUI.setScene("/Login.fxml", new LoginController(client));
+    }
+
+    @FXML
+    public void switchViewHandler() throws IOException, InterruptedException, ExecutionException {
+        if (switchView.equals("user files")) {
+            switchView = "shared files";
+            this.switchViewLabel.setText("Current view: " + this.switchView);
+            displaySharedFiles();
+        }
+        else {
+            switchView = "user files";
+            this.switchViewLabel.setText("Current view: " + this.switchView);
+            displayUserOwnedFiles();
+        }
+
+    }
+
+    private void displaySharedFiles() throws InterruptedException, ExecutionException {
+
+        this.displayFiles(this.client.getSharedFiles());
+    }
+
+    @SuppressWarnings("unchecked")
+    public void shareFileHandler() throws IOException {
+        if (currentlySelectedFile == null) {
+            ClientUI.dialogue("No file selected", "Please select a file to share", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+            return;
+        }
+
+        Dialog shareDialog = clientUI.dialogWithTextField("Share File", "Enter the username of the user you want to share the file with");
+        shareDialog.showAndWait().ifPresent(response -> {
+            if (response != null) {
+                String username = response.toString();
+
+                if (username.equals(client.username)) {
+                    ClientUI.dialogue("Invalid username", "You cannot share a file with yourself", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                }
+
+                else if (username.isEmpty()) {
+                    ClientUI.dialogue("Invalid username", "Username cannot be empty", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                }
+
+                else {
+                    boolean res = this.client.shareFile(username, currentlySelectedFile.name, true, true);
+
+                    // TODO: fix always true
+                    if (res)
+                        ClientUI.dialogue("File shared", "The file has been shared with " + username, "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
+                    else
+                        ClientUI.dialogue("Error sharing file", "An error occurred while sharing the file", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+
+                }
+            }
+        });
+
+        // FXMLLoader loader = new
+        // FXMLLoader(getClass().getResource("/ShareFile.fxml"));
+        // ShareFileController controller = new ShareFileController(client,
+        // currentlySelectedFile);
+        // loader.setController(controller);
+        // AnchorPane root = loader.load();
+        // Scene scene = new Scene(root);
+        // Stage stage = new Stage();
+        // stage.setScene(scene);
+        // stage.show();
     }
 
     @FXML
@@ -114,7 +191,8 @@ public class MainScreenController extends Controller {
             AnchorPane.setRightAnchor(scrollPane, 0.0);
 
             for (UserFile file : files) {
-                Label fileName = new Label(file.name);
+
+                Label fileName = (this.switchView == "user files") ? new Label(file.name) : new Label(file.owner + "/" + file.name);
                 fileName.setStyle("-fx-font-size: 10px;");
                 fileName.setMaxWidth(40);
                 fileName.setEllipsisString("...");
@@ -123,7 +201,7 @@ public class MainScreenController extends Controller {
                 FileVBox fileVBox = new FileVBox(file, 5);
 
                 fileVBox.setOnMouseClicked(event -> {
-                    this.currentlySelectedFile = file.name;
+                    this.currentlySelectedFile = fileVBox.getFile();
                 });
 
                 ImageView imageIcon = new ImageView("file.png");
@@ -146,6 +224,7 @@ public class MainScreenController extends Controller {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         header.setText("Welcome " + client.username + "  Connected to: " + client.getIP() + ":" + client.getPort());
+        this.switchViewLabel.setText("Current view: " + this.switchView);
         try {
             displayUserOwnedFiles();
         }

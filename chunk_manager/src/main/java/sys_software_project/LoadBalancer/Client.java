@@ -3,9 +3,7 @@ package sys_software_project.LoadBalancer;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Array;
 import java.net.Socket;
-import java.net.UnknownHostException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -14,7 +12,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
@@ -25,17 +22,11 @@ import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
-import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
 import sys_software_project.Chunk;
 import sys_software_project.ChunkStream;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.UI.ClientUI;
-import sys_software_project.UI.LoginController;
 import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.LocalDB;
 import sys_software_project.client.Status;
@@ -533,5 +524,18 @@ public final class Client implements ConnectsToLoadBalancer {
             }
         }
         return ownedFiles.toArray(new UserFile[ownedFiles.size()]);
+    }
+
+    public UserFile[] getSharedFiles() throws InterruptedException, ExecutionException {
+        UserFile[] files = this.getUserFiles();
+        ArrayList<UserFile> sharedFiles = new ArrayList<>();
+        for (UserFile file : files) {
+            if (!file.owner.equals(this.username)) {
+                sharedFiles.add(file);
+            }
+        }
+
+        return sharedFiles.toArray(new UserFile[sharedFiles.size()]);
+
     }
 }

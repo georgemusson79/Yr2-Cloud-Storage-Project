@@ -9,7 +9,6 @@ import java.util.logging.Logger;
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileDownloadRequest;
-import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.client.UserFile;
 import sys_software_project.tasks.Task;

@@ -10,6 +10,9 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import sys_software_project.LoadBalancer.Client;
 import sys_software_project.SQL.Pair;
@@ -23,6 +26,29 @@ public class ClientUI extends Application {
     Stage primaryStage;
     public Controller controller;
     public boolean updateFiles = false;
+
+    @SuppressWarnings("unchecked")
+    public Dialog dialogWithTextField(String title, String header) {
+        Dialog shareDialog = new Dialog();
+        shareDialog.setTitle(title);
+        shareDialog.setHeaderText(header);
+        VBox content = new VBox();
+        content.setStyle("-fx-padding: 10;");
+        TextField usernameField = new TextField();
+        content.getChildren().add(usernameField);
+
+        shareDialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.OK);
+        shareDialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CANCEL);
+        shareDialog.getDialogPane().setContent(content);
+
+        shareDialog.setResultConverter(buttonType -> {
+            if (buttonType == javafx.scene.control.ButtonType.OK) {
+                return usernameField.getText();
+            }
+            return null;
+        });
+        return shareDialog;
+    }
 
     public static void dialogue(String headerMsg, String contentMsg, String title, Alert.AlertType type) {
 

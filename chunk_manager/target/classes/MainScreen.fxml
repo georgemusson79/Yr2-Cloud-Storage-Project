@@ -10,15 +10,17 @@
   <content>
     <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="180.0" prefWidth="200.0">
          <children>
-            <SplitPane dividerPositions="0.298" layoutX="128.0" layoutY="78.0" prefHeight="373.6" prefWidth="638.4" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+            <SplitPane dividerPositions="0.2982345523329129" layoutX="128.0" layoutY="78.0" prefHeight="373.6" prefWidth="638.4" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
               <items>
                 <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="160.0" prefWidth="100.0">
                      <children>
                         <Button contentDisplay="CENTER" layoutX="17.0" layoutY="14.0" mnemonicParsing="false" onAction="#uploadBtnHandler" prefHeight="26.0" prefWidth="148.0" text="Upload File" />
-                        <Button layoutX="29.0" layoutY="260.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="122.0" text="Log out" onAction="#logoutHandler"/>
-                        <Button layoutX="19.0" layoutY="62.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="143.0" text="Download Selected File" onAction="#downloadBtnHandler"/>
+                        <Button layoutX="29.0" layoutY="309.0" mnemonicParsing="false" onAction="#logoutHandler" prefHeight="26.0" prefWidth="122.0" text="Log out" />
+                        <Button layoutX="19.0" layoutY="62.0" mnemonicParsing="false" onAction="#downloadBtnHandler" prefHeight="26.0" prefWidth="143.0" text="Download Selected File" />
                         <Button layoutX="19.0" layoutY="108.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="143.0" text="Delete Selected File" />
-                        <Button layoutX="19.0" layoutY="149.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="143.0" text="Share Selected File" />
+                        <Button layoutX="19.0" layoutY="149.0" mnemonicParsing="false" onAction="#shareFileHandler" prefHeight="26.0" prefWidth="143.0" text="Share Selected File" />
+                        <Button layoutX="32.0" layoutY="239.0" mnemonicParsing="false" onAction="#switchViewHandler" prefHeight="26.0" prefWidth="122.0" text="Switch View" />
+                        <Label fx:id="switchViewLabel" alignment="CENTER" contentDisplay="CENTER" layoutY="209.0" prefHeight="18.0" prefWidth="184.0" text="Current view:  Your Files" textAlignment="CENTER" wrapText="true" />
                      </children>
                   </AnchorPane>
                 <AnchorPane fx:id="filesPane" minHeight="0.0" minWidth="0.0" prefHeight="160.0" prefWidth="100.0">
