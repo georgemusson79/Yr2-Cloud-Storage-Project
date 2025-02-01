@@ -5,6 +5,8 @@ import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Random;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
 
@@ -14,6 +16,8 @@ import sys_software_project.PacketType;
 //handles all data recieved by the load balancer from the file managers
 
 public class FileMgrContainerConn extends Connection {
+
+    private static final Logger logger = Logger.getLogger(FileMgrContainerConn.class.getName());
 
     public static void main(String[] args) throws IOException, InterruptedException {
         // file containers cannot start at exactly the same time as each other
@@ -44,10 +48,10 @@ public class FileMgrContainerConn extends Connection {
         HashMap<String, Object> mapData;
         switch (p.getRequestType()) {
         case DEBUG:
-            System.out.println("DEBUG: recieved packet");
+            logger.log(Level.INFO, "DEBUG: received packet");
             break;
         case DISCONNECT:
-            System.out.println("file server " + this.name + " disconnected");
+            logger.log(Level.INFO, "file server " + this.name + " disconnected");
             break;
 
         case ASSIGN_ID:
@@ -63,7 +67,7 @@ public class FileMgrContainerConn extends Connection {
 
         case TASK_RESPONSE:
             if (p.data instanceof Boolean) {
-                System.out.println("here");
+                logger.log(Level.INFO, "here");
             }
             loadBalancer.handleTaskResponse((DataWithID) p.data);
 
@@ -81,7 +85,6 @@ public class FileMgrContainerConn extends Connection {
             }
 
             catch (Exception e) {
-                System.out.println(e);
             }
             break;
 

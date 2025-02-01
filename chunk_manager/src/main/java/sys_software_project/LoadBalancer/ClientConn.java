@@ -3,6 +3,8 @@ package sys_software_project.LoadBalancer;
 import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
@@ -15,6 +17,7 @@ import sys_software_project.tasks.Task;
 //link to the client that the load balancer holds
 
 public class ClientConn extends Connection {
+    private static final Logger logger = Logger.getLogger(ClientConn.class.getName());
     public int sessionID;
     private LoadBalancer loadBalancer;
     private Task currentTask = null;
@@ -34,14 +37,14 @@ public class ClientConn extends Connection {
     }
 
     public void terminate() {
-        System.out.println("client " + this.username + " disconnected");
+        logger.log(Level.INFO, "client " + this.username + " disconnected");
         loadBalancer.connections.remove(this);
     }
 
     @Override
     public void handlePacket(Packet p) {
 
-        System.out.println(p.getRequestType());
+        logger.log(Level.INFO, p.getRequestType().toString());
         DataWithID dataWithID;
         int taskID;
         HashMap<String, Object> dataHashMap;
@@ -82,24 +85,28 @@ public class ClientConn extends Connection {
             break;
         case REQUEST_FILENAMES:
             taskID = (int) p.data;
-            Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
-            try {
-                UserFile[] files = this.loadBalancer.getAllFiles(this.username);
-                reqResponse.data = new DataWithID(files, taskID);
+            new Thread(() -> {
 
-                if (files.length == 0) {
-                    reqResponse.data = new DataWithID("No files found", taskID);
-                    reqResponse.requestType = PacketType.TASK_FAILED;
+                Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
+                try {
+                    UserFile[] files = this.loadBalancer.getAllFiles(this.username);
+                    reqResponse.data = new DataWithID(files, taskID);
+
+                    if (files.length == 0) {
+                        reqResponse.data = new DataWithID("No files found", taskID);
+                        reqResponse.requestType = PacketType.TASK_FAILED;
+                    }
+
                 }
 
-            }
+                catch (SQLException e) {
+                    reqResponse.data = new DataWithID("Error getting files", taskID);
+                    reqResponse.requestType = PacketType.TASK_FAILED;
+                }
+                this.sendData(reqResponse);
 
-            catch (SQLException e) {
-                reqResponse.data = new DataWithID("Error getting files", taskID);
-                reqResponse.requestType = PacketType.TASK_FAILED;
-            }
+            }).start();
 
-            this.sendData(reqResponse);
             break;
         case SHARE_FILE:
             dataWithID = (DataWithID) p.data;

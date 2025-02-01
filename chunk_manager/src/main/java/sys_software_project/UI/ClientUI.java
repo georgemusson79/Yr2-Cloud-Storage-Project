@@ -95,11 +95,9 @@ public class ClientUI extends Application {
                     if (controller.getClass() == MainScreenController.class) {
                         MainScreenController ctrler = (MainScreenController) controller;
                         try {
-                            System.out.println("files updating");
                             ctrler.displayUserOwnedFiles();
                         }
                         catch (InterruptedException | ExecutionException e) {
-                            // TODO Auto-generated catch block
                             e.printStackTrace();
                         }
                     }

@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketException;
 import java.util.HashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
@@ -11,7 +13,7 @@ import sys_software_project.UI.MainScreenController;
 import sys_software_project.client.UserFile;
 
 public class LoadBalancerConn extends Connection {
-
+    private static final Logger logger = Logger.getLogger(LoadBalancerConn.class.getName());
     private ConnectsToLoadBalancer client;
 
     public LoadBalancerConn(Socket dest, ConnectsToLoadBalancer client) {
@@ -26,11 +28,11 @@ public class LoadBalancerConn extends Connection {
 
         switch (p.getRequestType()) {
         case DEBUG:
-            System.out.println("DEBUG: recieved packet");
+            logger.log(Level.INFO, "DEBUG: received packet");
             break;
 
         case ASSIGN_ID:
-            System.out.println("Assigned ID of " + p.data);
+            logger.log(Level.INFO, "Assigned ID of " + p.data);
             c.init((int) p.data);
             break;
         case DISCONNECT:
@@ -68,8 +70,9 @@ public class LoadBalancerConn extends Connection {
 
             try {
                 Packet p = this.recvPacket();
+
                 if (p.getRequestType() == PacketType.DISCONNECT) {
-                    // running = false;
+                    running = false;
                 }
                 else {
                     this.handlePacket(p);
@@ -77,8 +80,7 @@ public class LoadBalancerConn extends Connection {
 
             }
             catch (SocketException e) {
-                // running = false;
-                System.out.println("disconnected");
+                logger.log(Level.WARNING, "disconnected");
             }
 
         }
@@ -94,13 +96,13 @@ public class LoadBalancerConn extends Connection {
 
             HashMap<String, Object> res = (HashMap) p.data;
             if ((boolean) res.get("success") == false) {
-                System.err.println("Unable to begin file server, name already taken");
+                logger.log(Level.SEVERE, "Unable to begin file server, name already taken");
                 System.exit(1);
             }
 
             else {
                 c.ID = (int) res.get("id");
-                System.out.println("Assigned ID of " + c.ID);
+                logger.log(Level.INFO, "Assigned ID of " + c.ID);
             }
             return;
 
@@ -108,7 +110,7 @@ public class LoadBalancerConn extends Connection {
 
         if (p.getRequestType() == PacketType.DEBUG) {
 
-            System.out.println("DEBUG: recieved packet");
+            logger.log(Level.INFO, "DEBUG: received packet");
             return;
         }
 
@@ -117,7 +119,7 @@ public class LoadBalancerConn extends Connection {
         case DISCONNECT:
             break;
         case DOWNLOAD_FILE:
-
+            data = (HashMap) p.data;
             int taskID = (int) data.get("taskID");
             username = (String) data.get("username");
             String filePath = (String) data.get("serverFilePath");

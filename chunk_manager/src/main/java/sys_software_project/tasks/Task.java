@@ -4,6 +4,8 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import sys_software_project.client.Status;
 
@@ -11,6 +13,7 @@ public abstract class Task extends Thread {
     public int taskID;
     private Status status = Status.NOT_STARTED;
     public PropertyChangeSupport support = new PropertyChangeSupport(this);
+    protected Logger logger = Logger.getLogger(Task.class.getName());
 
     protected CompletableFuture<Object> response = new CompletableFuture<>();
 
@@ -18,8 +21,8 @@ public abstract class Task extends Thread {
     protected boolean explicitySignalTaskComplete = false;
 
     public void sendFail(String msg) {
-        System.out.println(msg);
-        this.setStatus(Status.COMPLETE);
+        logger.log(Level.WARNING, "Task failed: " + msg);
+        this.setStatus(Status.FAILED);
     }
 
     public abstract void sendResponse(Object data);

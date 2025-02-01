@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 
 import javax.crypto.SecretKey;
 
@@ -27,7 +29,7 @@ import sys_software_project.tasks.Task;
 import sys_software_project.tasks.TryLogin;
 
 public class LoadBalancer {
-
+    private static final Logger logger = Logger.getLogger(LoadBalancer.class.getName());
     private int endsessionIDCount = 0;
     private int fileMgrIDCount = 0;
     private int numFileContainersToUpload = 4;
@@ -68,12 +70,12 @@ public class LoadBalancer {
         Packet p = c.recvPacket();
         if (p.getRequestType() == PacketType.IDENTIFY) {
             if (p.data == null) {
-                System.out.println("Unable to connect to client because data was null");
+                logger.log(Level.WARNING, "Unable to connect to client because data was null");
             }
             else {
                 HashMap<String, Object> data = (HashMap) p.data;
                 ClientType type = (ClientType) data.get("kind");
-                System.out.println(data);
+                logger.log(Level.INFO, data.toString());
 
                 switch (type) {
 
@@ -131,7 +133,7 @@ public class LoadBalancer {
             @Override
             public void sendResponse(Object data) {
                 if (data == null) {
-                    System.out.println("Unable to continue");
+                    logger.log(Level.WARNING, "Unable to continue");
                 }
 
                 response.complete(data);
@@ -150,7 +152,7 @@ public class LoadBalancer {
                 try {
                     boolean ready = (boolean) this.response.get();
                     response = new CompletableFuture<>();
-                    if (ready) System.out.println("client recieved key");
+                    if (ready) logger.log(Level.INFO, "client received key");
                 }
                 catch (InterruptedException | ExecutionException e) {
                 }
@@ -218,7 +220,7 @@ public class LoadBalancer {
 
                         client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
                         response.get();
-                        System.out.println("chunk sent successfully");
+                        logger.log(Level.INFO, "chunk sent successfully");
 
                     }
                 }
@@ -435,7 +437,7 @@ public class LoadBalancer {
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
         LoadBalancer = new ServerSocket(port);
-        System.out.println("LoadBalancer started");
+        logger.log(Level.INFO, "LoadBalancer started");
 
         this.db = new Database(url, username, password, false);
         this.db.addUser("tmp", "tmp", true);
@@ -458,7 +460,7 @@ public class LoadBalancer {
                 }
             }
 
-            System.out.println(s.getRemoteSocketAddress().toString() + " connected");
+            logger.log(Level.INFO, s.getRemoteSocketAddress().toString() + " connected");
         }
 
     }
@@ -467,7 +469,7 @@ public class LoadBalancer {
         System.out.println("Enter command");
         Scanner sc = new Scanner(System.in);
         String command = sc.nextLine();
-        System.out.println("Command entered: " + command);
+        logger.log(Level.INFO, "Command entered: " + command);
     }
 
     public void shareFile(UserFile file, String whoTo, int clientTaskID, ClientConn client) {

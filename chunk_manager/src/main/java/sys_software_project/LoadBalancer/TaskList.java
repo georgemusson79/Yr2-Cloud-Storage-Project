@@ -3,10 +3,13 @@ package sys_software_project.LoadBalancer;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
+    private static final Logger logger = Logger.getLogger(TaskList.class.getName());
     private Task currentRunningTask = null;
     private ArrayList<Task> tasks = new ArrayList<>();
     int tasksCount = 0;
@@ -20,7 +23,7 @@ public class TaskList implements Runnable {
         if (t != null)
             t.sendFail((String) msg);
         else
-            System.out.println("task not found");
+            logger.log(Level.WARNING, "task not found");
     }
 
     public void sendResponse(DataWithID data) {
@@ -30,7 +33,7 @@ public class TaskList implements Runnable {
         if (t != null)
             t.sendResponse(rawData);
         else
-            System.out.println("task not found when sending response");
+            logger.log(Level.WARNING, "task not found when sending response");
     }
 
     public synchronized void addTask(Task t) {
@@ -97,12 +100,13 @@ public class TaskList implements Runnable {
             this.removeCurrentTask();
         }
 
-        System.out.println("all tasks done");
+        logger.log(Level.INFO, "all tasks done");
 
     }
 }
 
 class TaskListener implements PropertyChangeListener {
+    private static final Logger logger = Logger.getLogger(TaskListener.class.getName());
     private Task task;
 
     TaskListener(TaskList taskList, Task task) {
@@ -113,6 +117,6 @@ class TaskListener implements PropertyChangeListener {
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        System.out.println("change:" + evt.getNewValue());
+        logger.log(Level.INFO, "change: " + evt.getNewValue());
     }
 }

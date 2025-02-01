@@ -1,6 +1,5 @@
 package sys_software_project;
 
-import java.security.SecureRandom;
 import java.util.Random;
 
 public class Misc {

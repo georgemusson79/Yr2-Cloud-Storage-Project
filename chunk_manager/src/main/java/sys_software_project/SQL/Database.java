@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -27,6 +28,8 @@ import org.w3c.dom.Text;
 import sys_software_project.client.UserFile;
 
 public class Database {
+
+    private static final Logger logger = Logger.getLogger(Database.class.getName());
 
     private Connection db;
     String userTable = "User";
@@ -218,7 +221,7 @@ public class Database {
         }
 
         catch (java.sql.SQLIntegrityConstraintViolationException e) {
-            System.out.println(e);
+
             return false;
         }
     }

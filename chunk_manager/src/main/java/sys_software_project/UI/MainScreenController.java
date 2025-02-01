@@ -40,12 +40,15 @@ public class MainScreenController extends Controller {
     @FXML
     public void downloadBtnHandler() throws IOException {
         if (currentlySelectedFile == null) {
-            System.out.println("no file selected");
+            ClientUI.dialogue("No file selected", "Please select a file to download", "Error", javafx.scene.control.Alert.AlertType.ERROR);
             return;
         }
 
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Download File");
+        fileChooser.setInitialFileName(currentlySelectedFile);
+        fileChooser.setInitialDirectory(new java.io.File(System.getProperty("user.home")));
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("All Files", "*.*"));
         File downloadLocation = fileChooser.showSaveDialog(this.clientUI.primaryStage);
         if (downloadLocation != null) {
             String downloadPath = downloadLocation.getAbsolutePath();
@@ -67,7 +70,12 @@ public class MainScreenController extends Controller {
 
             if (file != null) {
                 client.uploadFile(file.getAbsolutePath());
+                try {
+                    Thread.sleep(200);
+                }
+                catch (InterruptedException e) {
 
+                }
             }
         }
     }
@@ -109,7 +117,6 @@ public class MainScreenController extends Controller {
                 FileVBox fileVBox = new FileVBox(file, 5);
 
                 fileVBox.setOnMouseClicked(event -> {
-                    System.out.println(file.name);
                     this.currentlySelectedFile = file.name;
                 });
 

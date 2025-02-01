@@ -23,13 +23,15 @@ public class ChunkStream {
     }
 
     public boolean isEndOfFile() throws IOException {
-        if (this.fStream.available() == 0) return true;
+        if (this.fStream.available() == 0)
+            return true;
         return false;
     }
 
     public Chunk getNextChunk() throws IOException {
         int sz = (this.fStream.available() > this.chunkSzBytes) ? this.chunkSzBytes : this.fStream.available();
-        if (sz == 0) return null;
+        if (sz == 0)
+            return null;
         byte[] data = new byte[sz];
         this.fStream.read(data);
         Chunk c = new Chunk(this.file.getName(), index, totalChunks, data);
@@ -37,4 +39,11 @@ public class ChunkStream {
         return c;
     }
 
+    public void close() {
+        try {
+            this.fStream.close();
+        } catch (IOException e) {
+        }
+
+    }
 }

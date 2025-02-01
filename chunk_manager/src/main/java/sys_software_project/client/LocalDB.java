@@ -17,7 +17,6 @@ public class LocalDB {
             LocalDB db = new LocalDB();
 
             db.setLogin("tmp2", "tmp2");
-            System.out.println(new String(db.fetchLastLogin().first + " " + db.fetchLastLogin().second));
         }
         catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
