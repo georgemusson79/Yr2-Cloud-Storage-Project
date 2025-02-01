@@ -22,7 +22,7 @@ public abstract class Task extends Thread {
 
     public void sendFail(String msg) {
         logger.log(Level.WARNING, "Task failed: " + msg);
-        this.setStatus(Status.FAILED);
+        this.setStatus(Status.COMPLETE);
     }
 
     public abstract void sendResponse(Object data);

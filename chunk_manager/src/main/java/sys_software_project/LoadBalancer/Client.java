@@ -75,7 +75,19 @@ public final class Client implements ConnectsToLoadBalancer {
         ClientUI.setClientInstance(c);
         boolean connectionSuccess = c.connectToLoadBalancer();
         ClientUI.init(connectionSuccess);
+    }
 
+    public void logout() {
+        this.loggedIn = false;
+        this.username = null;
+        this.isAdmin = false;
+        this.LoadBalancer.sendData(new Packet(null, PacketType.LOGOUT));
+        try {
+            this.db.setLogin(null, null);
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     public void commandRunner() throws IOException {

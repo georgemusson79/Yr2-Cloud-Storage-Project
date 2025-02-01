@@ -132,6 +132,10 @@ public class ClientConn extends Connection {
             this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), true, this, taskID);
             break;
 
+        case LOGOUT:
+            this.username = "";
+            break;
+
         default:
             break;
         }

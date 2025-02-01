@@ -50,6 +50,12 @@ public class ClientUI extends Application {
         this.primaryStage = primaryStage;
         this.client = clientInstance;
         this.client.ui = this;
+
+        // exit the program when the window is closed
+        primaryStage.setOnCloseRequest(event -> {
+            System.exit(0);
+        });
+
         if (connectionSuccess) {
             try {
                 Pair<String, String> login = client.db.fetchLastLogin();

@@ -15,7 +15,7 @@
                 <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="160.0" prefWidth="100.0">
                      <children>
                         <Button contentDisplay="CENTER" layoutX="17.0" layoutY="14.0" mnemonicParsing="false" onAction="#uploadBtnHandler" prefHeight="26.0" prefWidth="148.0" text="Upload File" />
-                        <Button layoutX="29.0" layoutY="260.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="122.0" text="Log out" />
+                        <Button layoutX="29.0" layoutY="260.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="122.0" text="Log out" onAction="#logoutHandler"/>
                         <Button layoutX="19.0" layoutY="62.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="143.0" text="Download Selected File" onAction="#downloadBtnHandler"/>
                         <Button layoutX="19.0" layoutY="108.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="143.0" text="Delete Selected File" />
                         <Button layoutX="19.0" layoutY="149.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="143.0" text="Share Selected File" />

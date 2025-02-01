@@ -57,6 +57,12 @@ public class MainScreenController extends Controller {
     }
 
     @FXML
+    public void logoutHandler() throws IOException {
+        this.client.logout();
+        clientUI.setScene("/Login.fxml", new LoginController(client));
+    }
+
+    @FXML
     public void uploadBtnHandler() throws IOException {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Upload File");
