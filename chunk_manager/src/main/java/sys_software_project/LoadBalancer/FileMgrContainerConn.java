@@ -24,7 +24,7 @@ public class FileMgrContainerConn extends Connection {
         Thread.sleep((long) (1000 + Math.random() * 1000));
         String randomName = Misc.generateRandomString(16);
         String ip = (args.length > 0) ? args[0] : "localhost";
-        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName);
+        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName, SchedulingMethod.SHORT_JOB_FIRST, SchedulingMethod.FCFS);
     }
 
     private LoadBalancer loadBalancer;

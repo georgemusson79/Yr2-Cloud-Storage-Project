@@ -2,7 +2,11 @@ package sys_software_project.LoadBalancer;
 
 import java.io.IOException;
 import java.net.Socket;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.PriorityQueue;
+import java.util.Queue;
+import java.util.Random;
 import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
@@ -19,30 +23,67 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     private LoadBalancerConn LoadBalancer;
     public String containerName = "temp";
 
-    // TODO make ID persistent if the file container is shut down
+    public PriorityQueue<UploadTask> uploadQueue = new PriorityQueue<>();
+    public PriorityQueue<DownloadTask> downloadQueue = new PriorityQueue<>();
+
     public int ID;
 
     // TODO assign these variables through a config file
-    private long availableSpaceKB = 10000;
     private String storageDirectory = "C:/Users/george/Documents/comp sci/year2/sys softwarw labs/file_container_storage";
 
-    private HashMap<String, Long> reservedMemorySpaces = new HashMap<>();
-
-    public FileManagerContainer(String ip, int port, String name) throws IOException {
-        this.storageDirectory += "/" + name;
-        logger.info("container name:" + name);
-        this.containerName = name;
-        this.socket = new Socket(ip, port);
-        HashMap<String, Object> data = new HashMap<>();
-        data.put("kind", ClientType.FILE_MANAGER);
-        data.put("name", this.containerName);
-        Packet p = new Packet(data, PacketType.IDENTIFY);
-        this.LoadBalancer = new LoadBalancerConn(this.socket, this);
-        this.LoadBalancer.start();
-        this.LoadBalancer.sendData(p);
+    private UploadTask getNextUploadTask() {
+        return (UploadTask) uploadQueue.poll();
     }
 
-    public FileManagerContainer(String ip, int port) throws IOException {
+    private DownloadTask getNextDownloadTask() {
+        return downloadQueue.poll();
+    }
+
+    private <T extends TransferTask> PriorityQueue<T> setQueueMethod(PriorityQueue<T> queue, SchedulingMethod method) {
+        T[] contents = queue.toArray((T[]) new TransferTask[0]);
+        PriorityQueue<T> newQueue;
+        switch (method) {
+        case FCFS:
+            newQueue = new PriorityQueue<>(new Comparator<TransferTask>() {
+                @Override
+                public int compare(TransferTask o1, TransferTask o2) {
+                    return (int) (o1.creationTime - o2.creationTime);
+                }
+            });
+            break;
+
+        case SHORT_JOB_FIRST:
+            newQueue = new PriorityQueue<>(new Comparator<TransferTask>() {
+                @Override
+                public int compare(TransferTask o1, TransferTask o2) {
+                    return o1.getTimeToComplete() - o2.getTimeToComplete();
+                }
+            });
+            break;
+
+        case ROUND_ROBIN:
+            throw new IllegalArgumentException("Round robin scheduling not supported for file manager containers");
+
+        default:
+            throw new IllegalArgumentException("Invalid scheduling method");
+        }
+        return newQueue;
+    }
+
+    public void setUploadingMethod(SchedulingMethod method) {
+        this.uploadQueue = setQueueMethod(uploadQueue, method);
+    }
+
+    public void setDownloadingMethod(SchedulingMethod method) {
+        this.downloadQueue = setQueueMethod(downloadQueue, method);
+    }
+
+    public void init(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod) throws IOException {
+        this.setUploadingMethod(uploadSchedulingMethod);
+        this.setDownloadingMethod(downloadSchedulingMethod);
+
+        this.containerName = name;
+        this.storageDirectory += "/" + this.containerName;
         this.socket = new Socket(ip, port);
         HashMap<String, Object> data = new HashMap<>();
         data.put("kind", ClientType.FILE_MANAGER);
@@ -51,10 +92,15 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         this.LoadBalancer = new LoadBalancerConn(this.socket, this);
         this.LoadBalancer.start();
         this.LoadBalancer.sendData(p);
-        boolean running = true;
-        while (running) {
+        System.out.println("File manager container started");
+    }
 
-        }
+    public FileManagerContainer(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod) throws IOException {
+        this.init(ip, port, name, uploadSchedulingMethod, downloadSchedulingMethod);
+    }
+
+    public FileManagerContainer(String ip, int port, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod) throws IOException {
+        this.init(ip, port, this.containerName, uploadSchedulingMethod, downloadSchedulingMethod);
     }
 
     @Override
@@ -75,6 +121,68 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             LoadBalancer.sendData(new Packet(new DataWithID(null, taskID), PacketType.TASK_RESPONSE));
         }
 
+    }
+
+    public void manageUploadQueue() throws IOException {
+        while (this.uploadQueue.size() > 0) {
+            UploadTask task = this.getNextUploadTask();
+            if (task != null) {
+                try {
+                    Thread.sleep(task.randomExtraTimeToComplete);
+                }
+                catch (InterruptedException e) {
+                }
+                this.uploadFileChunk(task.chunk, task.clientUsername);
+            }
+        }
+    }
+
+    public void manageDownloadQueue() {
+        while (this.downloadQueue.size() > 0) {
+            DownloadTask task = this.getNextDownloadTask();
+            if (task != null) {
+                try {
+                    Thread.sleep(task.randomExtraTimeToComplete);
+                }
+                catch (InterruptedException e) {
+                }
+                this.downloadFileChunk(task.clientUsername, task.filename, task.clientTaskID);
+            }
+        }
+    }
+
+    public void queueUpload(Chunk chunk, String username) throws IOException {
+        Random rand = new Random();
+
+        // generate a random time in ms to add to the task completion time
+        int randomExtraTime = rand.nextInt(5000);
+        UploadTask task = new UploadTask(chunk, randomExtraTime, username);
+        this.uploadQueue.add(task);
+        if (this.uploadQueue.size() == 1) {
+            new Thread(() -> {
+                try {
+                    this.manageUploadQueue();
+                }
+                catch (IOException e) {
+
+                    e.printStackTrace();
+                }
+            }).start();
+        }
+    }
+
+    public void queueDownload(String filename, int clientTaskID, String clientUsername) {
+        Random rand = new Random();
+
+        // generate a random time in ms to add to the task completion time
+        int randomExtraTime = rand.nextInt(5000);
+        DownloadTask task = new DownloadTask(filename, clientTaskID, randomExtraTime, clientUsername);
+        this.downloadQueue.add(task);
+        if (this.downloadQueue.size() == 1) {
+            new Thread(() -> {
+                this.manageDownloadQueue();
+            }).start();
+        }
     }
 
     // secret key only needs to be sent on first file chunk upload

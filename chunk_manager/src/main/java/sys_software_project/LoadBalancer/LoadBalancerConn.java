@@ -123,7 +123,8 @@ public class LoadBalancerConn extends Connection {
             int taskID = (int) data.get("taskID");
             username = (String) data.get("username");
             String filePath = (String) data.get("serverFilePath");
-            c.downloadFileChunk(username, filePath, taskID);
+            // c.downloadFileChunk(username, filePath, taskID);
+            c.queueDownload(filePath, taskID, username);
             break;
         case IDENTIFY:
             break;
@@ -136,7 +137,8 @@ public class LoadBalancerConn extends Connection {
             data = (HashMap) p.data;
             Chunk uploadChunk = (Chunk) data.get("chunk");
             username = (String) data.get("username");
-            c.uploadFileChunk(uploadChunk, username);
+            c.queueUpload(uploadChunk, username);
+            // c.uploadFileChunk(uploadChunk, username);
             break;
 
         default:

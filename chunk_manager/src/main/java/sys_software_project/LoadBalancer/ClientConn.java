@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javafx.scene.control.Alert;
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileDownloadRequest;
@@ -96,13 +97,21 @@ public class ClientConn extends Connection {
                         reqResponse.requestType = PacketType.TASK_FAILED;
                     }
 
+                    logger.log(Level.INFO, "Response recieved, sending files to client");
+
                 }
 
                 catch (SQLException e) {
                     reqResponse.data = new DataWithID("Error getting files", taskID);
                     reqResponse.requestType = PacketType.TASK_FAILED;
                 }
-                this.sendData(reqResponse);
+                boolean sent = this.sendData(reqResponse);
+                if (!sent) {
+                    logger.log(Level.SEVERE, "Failed to send files to client");
+                }
+
+                else
+                    logger.log(Level.INFO, "Sent files to client");
 
             }).start();
 
