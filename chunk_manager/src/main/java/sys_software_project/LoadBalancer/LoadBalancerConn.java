@@ -23,6 +23,7 @@ public class LoadBalancerConn extends Connection {
     }
 
     public void handlePacketAsEndUser(Packet p) {
+        // handles all packets sent to the client from the load balancer
         Client c = (Client) client;
         DataWithID data;
 
@@ -56,7 +57,7 @@ public class LoadBalancerConn extends Connection {
             break;
 
         case CLIENT_UPDATE_FILES:
-            c.ui.updateFiles = true;
+            c.ui.updateFiles();
             break;
         default:
             break;
@@ -88,6 +89,7 @@ public class LoadBalancerConn extends Connection {
     }
 
     public void handlePacketAsFileManager(Packet p) throws IOException {
+        // handles all packets sent to the file manager from the load balancer
         FileManagerContainer c = (FileManagerContainer) client;
         HashMap<String, Object> data = new HashMap<>();
         String username;
@@ -102,6 +104,8 @@ public class LoadBalancerConn extends Connection {
 
             else {
                 c.ID = (int) res.get("id");
+                TrafficLoad trafficLoad = (TrafficLoad) res.get("baseTrafficLoad");
+                c.setTrafficLoad(trafficLoad);
                 logger.log(Level.INFO, "Assigned ID of " + c.ID);
             }
             return;
@@ -114,13 +118,25 @@ public class LoadBalancerConn extends Connection {
             return;
         }
 
-        switch (p.getRequestType()) {
+        int taskID;
 
+        switch (p.getRequestType()) {
+        case GET_STATUS:
+
+            FileContainerStatus status = c.getStatus();
+            taskID = (int) p.data;
+            this.sendData(new Packet(new DataWithID(status, taskID), PacketType.TASK_RESPONSE));
+            break;
+
+        case SET_TRAFFIC_LOAD:
+            TrafficLoad load = (TrafficLoad) p.data;
+            c.setTrafficLoad(load);
+            break;
         case DISCONNECT:
             break;
         case DOWNLOAD_FILE:
             data = (HashMap) p.data;
-            int taskID = (int) data.get("taskID");
+            taskID = (int) data.get("taskID");
             username = (String) data.get("username");
             String filePath = (String) data.get("serverFilePath");
             // c.downloadFileChunk(username, filePath, taskID);

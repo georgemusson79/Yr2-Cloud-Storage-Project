@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -25,7 +26,6 @@ public class ClientUI extends Application {
     private Client client;
     Stage primaryStage;
     public Controller controller;
-    public boolean updateFiles = false;
     private String displayError = null;
 
     public void setDisplayError(String error) {
@@ -119,35 +119,22 @@ public class ClientUI extends Application {
             System.exit(1);
         }
 
-        // Start the frame updater
-        startFrameUpdater();
     }
 
-    private void startFrameUpdater() {
-        AnimationTimer timer = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
+    public void updateFiles() {
+        if (controller.getClass() == MainScreenController.class) {
+            MainScreenController ctrler = (MainScreenController) controller;
 
-                if (displayError != null) {
-                    dialogue("Error", displayError, "Error", Alert.AlertType.ERROR);
-                    displayError = null;
+            Platform.runLater(() -> {
+                try {
+                    ctrler.displayUserOwnedFiles();
                 }
+                catch (InterruptedException | ExecutionException e) {
 
-                if (updateFiles) {
-                    updateFiles = false;
-                    if (controller.getClass() == MainScreenController.class) {
-                        MainScreenController ctrler = (MainScreenController) controller;
-                        try {
-                            ctrler.displayUserOwnedFiles();
-                        }
-                        catch (InterruptedException | ExecutionException e) {
-                            e.printStackTrace();
-                        }
-                    }
                 }
-            }
-        };
-        timer.start();
+            });
+        }
+
     }
 
     public static void setClientInstance(Client client) {

@@ -353,12 +353,6 @@ public final class Client implements ConnectsToLoadBalancer {
                     File f = new File(downloadPath);
                     if (!f.exists()) {
                         if (!(f.getParentFile() == null)) f.getParentFile().mkdirs();
-                        try {
-                            this.fos = new FileOutputStream(f);
-                        }
-                        catch (IOException e) {
-                            e.printStackTrace();
-                        }
                     }
                     this.fos = new FileOutputStream(f);
                     this.fos.write(c.data);
@@ -387,6 +381,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     this.fos.flush();
                     this.fos.close();
                     logger.log(Level.INFO, "all chunks written");
+                    this.fos = null;
                     await.complete(null);
 
                 }

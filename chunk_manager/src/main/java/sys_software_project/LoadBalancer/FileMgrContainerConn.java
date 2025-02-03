@@ -5,6 +5,7 @@ import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Random;
+import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -12,6 +13,7 @@ import javax.crypto.SecretKey;
 
 import sys_software_project.Misc;
 import sys_software_project.PacketType;
+import sys_software_project.tasks.Task;
 
 //handles all data recieved by the load balancer from the file managers
 
@@ -24,7 +26,7 @@ public class FileMgrContainerConn extends Connection {
         Thread.sleep((long) (1000 + Math.random() * 1000));
         String randomName = Misc.generateRandomString(16);
         String ip = (args.length > 0) ? args[0] : "localhost";
-        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName, SchedulingMethod.SHORT_JOB_FIRST, SchedulingMethod.FCFS);
+        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
     }
 
     private LoadBalancer loadBalancer;
@@ -66,9 +68,6 @@ public class FileMgrContainerConn extends Connection {
             break;
 
         case TASK_RESPONSE:
-            if (p.data instanceof Boolean) {
-                logger.log(Level.INFO, "here");
-            }
             loadBalancer.handleTaskResponse((DataWithID) p.data);
 
             break;

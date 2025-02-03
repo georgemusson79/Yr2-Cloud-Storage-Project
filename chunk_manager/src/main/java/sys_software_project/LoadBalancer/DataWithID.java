@@ -6,8 +6,8 @@ public class DataWithID implements Serializable {
     public Object data;
     public int ID;
 
-    public DataWithID(Object data,int ID) {
-        this.data=data;
-        this.ID = ID;
+    public DataWithID(Object data, int id) {
+        this.data = data;
+        this.ID = id;
     }
 }

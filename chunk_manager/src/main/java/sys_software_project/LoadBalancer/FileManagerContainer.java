@@ -19,6 +19,8 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     private static final Logger logger = Logger.getLogger(FileManagerContainer.class.getName());
 
+    private long timeOfLastTaskStarted = -1;
+
     private Socket socket;
     private LoadBalancerConn LoadBalancer;
     public String containerName = "temp";
@@ -31,6 +33,8 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     // TODO assign these variables through a config file
     private String storageDirectory = "C:/Users/george/Documents/comp sci/year2/sys softwarw labs/file_container_storage";
 
+    private TrafficLoad trafficLoad;
+
     private UploadTask getNextUploadTask() {
         return (UploadTask) uploadQueue.poll();
     }
@@ -42,6 +46,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     private <T extends TransferTask> PriorityQueue<T> setQueueMethod(PriorityQueue<T> queue, SchedulingMethod method) {
         T[] contents = queue.toArray((T[]) new TransferTask[0]);
         PriorityQueue<T> newQueue;
+
         switch (method) {
         case FCFS:
             newQueue = new PriorityQueue<>(new Comparator<TransferTask>() {
@@ -52,7 +57,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             });
             break;
 
-        case SHORT_JOB_FIRST:
+        case SHORTEST_JOB_FIRST:
             newQueue = new PriorityQueue<>(new Comparator<TransferTask>() {
                 @Override
                 public int compare(TransferTask o1, TransferTask o2) {
@@ -67,6 +72,10 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         default:
             throw new IllegalArgumentException("Invalid scheduling method");
         }
+
+        for (T t : contents) {
+            newQueue.add(t);
+        }
         return newQueue;
     }
 
@@ -78,7 +87,8 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         this.downloadQueue = setQueueMethod(downloadQueue, method);
     }
 
-    public void init(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod) throws IOException {
+    public void init(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad) throws IOException {
+        this.trafficLoad = baseTrafficLoad;
         this.setUploadingMethod(uploadSchedulingMethod);
         this.setDownloadingMethod(downloadSchedulingMethod);
 
@@ -95,12 +105,12 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         System.out.println("File manager container started");
     }
 
-    public FileManagerContainer(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod) throws IOException {
-        this.init(ip, port, name, uploadSchedulingMethod, downloadSchedulingMethod);
+    public FileManagerContainer(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad) throws IOException {
+        this.init(ip, port, name, uploadSchedulingMethod, downloadSchedulingMethod, baseTrafficLoad);
     }
 
-    public FileManagerContainer(String ip, int port, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod) throws IOException {
-        this.init(ip, port, this.containerName, uploadSchedulingMethod, downloadSchedulingMethod);
+    public FileManagerContainer(String ip, int port, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad) throws IOException {
+        this.init(ip, port, this.containerName, uploadSchedulingMethod, downloadSchedulingMethod, baseTrafficLoad);
     }
 
     @Override
@@ -126,8 +136,10 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     public void manageUploadQueue() throws IOException {
         while (this.uploadQueue.size() > 0) {
             UploadTask task = this.getNextUploadTask();
+            this.timeOfLastTaskStarted = System.currentTimeMillis();
             if (task != null) {
                 try {
+                    logger.info("Sleeping for " + task.randomExtraTimeToComplete);
                     Thread.sleep(task.randomExtraTimeToComplete);
                 }
                 catch (InterruptedException e) {
@@ -140,22 +152,22 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     public void manageDownloadQueue() {
         while (this.downloadQueue.size() > 0) {
             DownloadTask task = this.getNextDownloadTask();
+            this.timeOfLastTaskStarted = System.currentTimeMillis();
             if (task != null) {
                 try {
+                    logger.info("Sleeping for " + task.randomExtraTimeToComplete);
                     Thread.sleep(task.randomExtraTimeToComplete);
                 }
                 catch (InterruptedException e) {
                 }
                 this.downloadFileChunk(task.clientUsername, task.filename, task.clientTaskID);
+
             }
         }
     }
 
     public void queueUpload(Chunk chunk, String username) throws IOException {
-        Random rand = new Random();
-
-        // generate a random time in ms to add to the task completion time
-        int randomExtraTime = rand.nextInt(5000);
+        int randomExtraTime = this.getRandomWaitTime();
         UploadTask task = new UploadTask(chunk, randomExtraTime, username);
         this.uploadQueue.add(task);
         if (this.uploadQueue.size() == 1) {
@@ -171,11 +183,35 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         }
     }
 
-    public void queueDownload(String filename, int clientTaskID, String clientUsername) {
-        Random rand = new Random();
+    public void setTrafficLoad(TrafficLoad load) {
+        logger.info(containerName + " traffic load set to " + load);
+        this.trafficLoad = load;
+    }
 
-        // generate a random time in ms to add to the task completion time
-        int randomExtraTime = rand.nextInt(5000);
+    // generate a random time in ms to add to the task completion time depending on
+    // simulated
+    // traffic load
+    public int getRandomWaitTime() {
+        Random rand = new Random();
+        int randomExtraTime = 0;
+        switch (this.trafficLoad) {
+        case LOW:
+            randomExtraTime = rand.nextInt(0, 1000);
+            break;
+        case MEDIUM:
+            randomExtraTime = rand.nextInt(1000, 2500);
+            break;
+        case HIGH:
+            randomExtraTime = rand.nextInt(2500, 5000);
+            break;
+        }
+
+        return randomExtraTime;
+    }
+
+    public void queueDownload(String filename, int clientTaskID, String clientUsername) {
+
+        int randomExtraTime = this.getRandomWaitTime();
         DownloadTask task = new DownloadTask(filename, clientTaskID, randomExtraTime, clientUsername);
         this.downloadQueue.add(task);
         if (this.downloadQueue.size() == 1) {
@@ -216,6 +252,26 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             e.printStackTrace();
         }
 
+    }
+
+    public long calculateTotalDownloadTime() {
+        long total = 0;
+        for (DownloadTask t : this.downloadQueue) {
+            total += t.getTimeToComplete();
+        }
+        return total;
+    }
+
+    public long calculateTotalUploadTime() {
+        long total = 0;
+        for (UploadTask t : this.uploadQueue) {
+            total += t.getTimeToComplete();
+        }
+        return total;
+    }
+
+    public FileContainerStatus getStatus() {
+        return new FileContainerStatus(this.containerName, this.uploadQueue.size(), this.downloadQueue.size(), this.calculateTotalUploadTime(), this.calculateTotalDownloadTime(), this.timeOfLastTaskStarted);
     }
 
 }

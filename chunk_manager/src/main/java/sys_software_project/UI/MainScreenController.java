@@ -8,6 +8,7 @@ import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -67,8 +68,16 @@ public class MainScreenController extends Controller {
         File downloadLocation = fileChooser.showSaveDialog(this.clientUI.primaryStage);
         if (downloadLocation != null) {
             String downloadPath = downloadLocation.getAbsolutePath();
-            String res = this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner);
-            if (res != null) ClientUI.dialogue("Error", res, "Error", AlertType.ERROR);
+
+            CompletableFuture.supplyAsync(() -> this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner)).thenAccept(res -> {
+                if (res != null) {
+                    Platform.runLater(() -> ClientUI.dialogue("Error", res, "Error", AlertType.ERROR));
+                }
+
+                else {
+                    Platform.runLater(() -> ClientUI.dialogue("File downloaded", "The file has been downloaded to " + downloadPath, "Success", AlertType.INFORMATION));
+                }
+            });
         }
 
     }
