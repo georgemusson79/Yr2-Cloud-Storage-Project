@@ -1,5 +1,6 @@
 package sys_software_project.LoadBalancer;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.Socket;
 import java.util.Comparator;
@@ -149,6 +150,25 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         }
     }
 
+    public boolean deleteFile(String owner, String filename) {
+        logger.info("delete file " + filename + " for " + owner);
+        String filedir = this.storageDirectory + "/" + owner + "/" + filename;
+        File directory = new File(filedir);
+        if (directory.exists()) {
+            File[] files = directory.listFiles();
+            for (File f : files) {
+                if (!f.delete()) {
+                    logger.warning("Failed to delete file " + f.getName());
+                    return false;
+                }
+            }
+            return directory.delete();
+        }
+        logger.warning("Failed to delete file " + filename);
+        return false;
+
+    }
+
     public void manageDownloadQueue() {
         while (this.downloadQueue.size() > 0) {
             DownloadTask task = this.getNextDownloadTask();
@@ -224,7 +244,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     // secret key only needs to be sent on first file chunk upload
     public void uploadFileChunk(Chunk chunk, String username) throws IOException {
 
-        String filedir = this.storageDirectory + "/" + username + "/";
+        String filedir = this.storageDirectory + "/" + username + "/" + chunk.fileName + "/";
         try {
             if (chunk.index == 0) {
                 HashMap<String, Object> data = new HashMap<>();

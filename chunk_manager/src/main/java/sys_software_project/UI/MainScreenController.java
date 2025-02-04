@@ -83,6 +83,28 @@ public class MainScreenController extends Controller {
     }
 
     @FXML
+    public void deleteBtnHandler() {
+        if (currentlySelectedFile == null) {
+            ClientUI.dialogue("No file selected", "Please select a file to delete", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+            return;
+        }
+
+        boolean res = this.client.deleteFile(currentlySelectedFile.owner, currentlySelectedFile.name);
+        if (res) {
+            ClientUI.dialogue("File deleted", "The file has been deleted", "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
+            try {
+                displayUserOwnedFiles();
+            }
+            catch (InterruptedException | ExecutionException e) {
+
+            }
+        }
+        else {
+            ClientUI.dialogue("Error deleting file", "An error occurred while deleting the file", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+        }
+    }
+
+    @FXML
     public void logoutHandler() throws IOException {
         this.client.logout();
         clientUI.setScene("/Login.fxml", new LoginController(client));

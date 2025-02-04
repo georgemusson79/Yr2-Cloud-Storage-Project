@@ -54,6 +54,13 @@
         },
         {
             "type": "java",
+            "name": "FileMgrContainerConn2",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project"
+        },
+        {
+            "type": "java",
             "name": "LoadBalancer",
             "request": "launch",
             "mainClass": "sys_software_project.LoadBalancer.LoadBalancer",
@@ -95,7 +102,7 @@
             "configurations": [
                 "LoadBalancer",
                 "FileMgrContainerConn",
-                "FileMgrContainerConn",
+                "FileMgrContainerConn2",
                 "Client"
             ]
         },

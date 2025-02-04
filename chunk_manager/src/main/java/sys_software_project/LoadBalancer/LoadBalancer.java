@@ -74,6 +74,57 @@ public class LoadBalancer {
         }
     }
 
+    public void deleteFile(String owner, String filename, int taskID, ClientConn client) {
+        Task t = new Task() {
+
+            @Override
+            public void doTask() {
+
+                boolean canWrite = db.canWrite(owner, filename, client.username);
+                if (!canWrite) {
+                    client.sendTaskFail("User does not have permission to delete file", taskID);
+                    return;
+                }
+
+                int successCount = 0;
+                String[] fileInstances = db.getFileServerName(owner, filename);
+                for (String fileInstance : fileInstances) {
+                    FileMgrContainerConn fileServer = fileManagerContainers.get(fileInstance);
+                    if (fileServer == null) client.sendTaskFail("File server not found", taskID);
+                    HashMap<String, Object> data = new HashMap<>();
+                    data.put("owner", owner);
+                    data.put("filename", filename);
+                    if (!fileServer.sendData(new Packet(new DataWithID(data, taskID), PacketType.DELETE_FILE))) {
+                        client.sendTaskFail("Unable to connect to the file server", taskID);
+                        return;
+                    }
+                    boolean success = (boolean) this.awaitResponse();
+
+                    if (!success) {
+                        client.sendData(new Packet(new DataWithID("Unable to delete file", taskID), PacketType.TASK_FAILED));
+                        return;
+                    }
+
+                }
+
+                if (db.deleteUserOwnedFile(owner, filename))
+                    client.sendData(new Packet(new DataWithID("", taskID), PacketType.TASK_RESPONSE));
+                else
+                    client.sendData(new Packet(new DataWithID("Unable to delete file", taskID), PacketType.TASK_FAILED));
+
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                this.response.complete(data);
+            }
+
+        };
+
+        this.tasks.addTask(t);
+
+    }
+
     private void _handleInitialConnection(Socket s) throws IOException, ClassNotFoundException {
         Connection c = new Connection(s);
         Packet p = c.recvPacket();
@@ -269,7 +320,7 @@ public class LoadBalancer {
                     }
 
                     else {
-                        boolean canDownload = verifyUserCanDownload(client.username, freq);
+                        boolean canDownload = db.canRead(username, freq.fileOwner, freq.userFilePath);
                         if (!canDownload) {
                             client.sendTaskFail("User does not have permission to download file", clientTaskID);
                             return;
@@ -590,7 +641,7 @@ public class LoadBalancer {
         String owner = freq.fileOwner;
         String path = freq.userFilePath;
 
-        return this.db.userHasPermissionToDownload(username, owner, path);
+        return this.db.canRead(username, owner, path);
     }
 
 }

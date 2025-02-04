@@ -22,6 +22,7 @@ import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import javafx.application.Platform;
 import javafx.scene.control.Alert.AlertType;
 import sys_software_project.Chunk;
 import sys_software_project.ChunkStream;
@@ -91,6 +92,50 @@ public final class Client implements ConnectsToLoadBalancer {
         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
         Process p = pb.start();
 
+    }
+
+    public boolean deleteFile(String owner, String filename) {
+        ClientTask t = new ClientTask(this) {
+
+            boolean res = false;
+
+            @Override
+            public void sendResponse(Object data) {
+                String res = (String) data;
+                if (res.equals(""))
+                    this.response.complete(true);
+                else
+                    this.response.complete(false);
+
+            }
+
+            @Override
+            public void doTask() {
+
+                UserFile file = new UserFile(true, true, true, filename, owner);
+
+                if (!LoadBalancer.sendData(new Packet(new DataWithID(file, this.taskID), PacketType.DELETE_FILE))) {
+                    logger.log(Level.SEVERE, "Unable to connect to server");
+                }
+                try {
+                    this.response.get();
+                    if (res)
+                        logger.log(Level.INFO, "File deleted successfully");
+                    else
+                        logger.log(Level.WARNING, "Unable to delete file");
+
+                    ui.updateFiles();
+                }
+                catch (InterruptedException | ExecutionException e) {
+
+                    e.printStackTrace();
+                }
+            }
+
+        };
+
+        this.tasks.addTask(t);
+        return true;
     }
 
     public boolean deleteUser(String username) {

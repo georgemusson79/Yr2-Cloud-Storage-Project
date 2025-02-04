@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javafx.scene.chart.PieChart.Data;
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
 import sys_software_project.UI.MainScreenController;
@@ -59,10 +60,13 @@ public class LoadBalancerConn extends Connection {
         case CLIENT_UPDATE_FILES:
             c.ui.updateFiles();
             break;
+
+        case DELETE_FILE:
+
         default:
             break;
-
         }
+
     }
 
     @Override
@@ -147,6 +151,22 @@ public class LoadBalancerConn extends Connection {
         case INVALID_RESPONSE:
             break;
         case NULL:
+            break;
+
+        case DELETE_FILE:
+            DataWithID dataWithID = (DataWithID) p.data;
+            data = (HashMap) dataWithID.data;
+            taskID = dataWithID.ID;
+            username = (String) data.get("owner");
+            String fileToDelete = (String) data.get("filename");
+            boolean res = c.deleteFile(username, fileToDelete);
+
+            if (res) {
+                this.sendData(new Packet(new DataWithID(true, taskID), PacketType.TASK_RESPONSE));
+            }
+            else {
+                this.sendData(new Packet(new DataWithID(false, taskID), PacketType.TASK_FAILED));
+            }
             break;
 
         case UPLOAD_FILE_CHUNK:

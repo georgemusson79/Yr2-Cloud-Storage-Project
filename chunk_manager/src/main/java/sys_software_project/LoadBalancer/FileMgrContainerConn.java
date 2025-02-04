@@ -56,6 +56,22 @@ public class FileMgrContainerConn extends Connection {
             logger.log(Level.INFO, "file server " + this.name + " disconnected");
             break;
 
+        case CLIENT_TASK_FAILED:
+            DataWithUsername data = (DataWithUsername) p.data;
+            DataWithID dataWithID = (DataWithID) data.data;
+            String username = data.username;
+
+            for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendTaskFail((String) dataWithID.data, dataWithID.ID);
+            break;
+
+        case CLIENT_TASK_RESPONSE:
+            data = (DataWithUsername) p.data;
+            dataWithID = (DataWithID) data.data;
+            username = data.username;
+
+            for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendResponse(dataWithID.data, dataWithID.ID);
+            break;
+
         case ASSIGN_ID:
             break;
         case DOWNLOAD_FILE:
@@ -74,7 +90,7 @@ public class FileMgrContainerConn extends Connection {
         case SQL_ADD_USER_FILE:
             try {
                 mapData = (HashMap) p.data;
-                String username = (String) mapData.get("username");
+                username = (String) mapData.get("username");
                 String serverFilePath = (String) mapData.get("serverFilePath");
                 String userDisplayPath = (String) mapData.get("userDisplayPath");
                 SecretKey secretKey = (SecretKey) mapData.get("secretKey");
@@ -88,7 +104,7 @@ public class FileMgrContainerConn extends Connection {
             break;
 
         case CLIENT_UPDATE_FILES:
-            String username = (String) p.data;
+            username = (String) p.data;
             for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendData(new Packet(null, PacketType.CLIENT_UPDATE_FILES));
             break;
         default:
