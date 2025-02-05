@@ -1,12 +1,18 @@
 package sys_software_project.UI;
 
+import java.io.BufferedOutputStream;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+
+import javax.swing.ButtonGroup;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -17,6 +23,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.Alert.AlertType;
@@ -38,6 +45,12 @@ public class MainScreenController extends Controller {
     private UserFile currentlySelectedFile;
 
     @FXML
+    private TextArea cmdOutput;
+
+    @FXML
+    private TextField commandEntry;
+
+    @FXML
     private TitledPane header;
 
     @FXML
@@ -51,6 +64,68 @@ public class MainScreenController extends Controller {
 
     MainScreenController(Client client) {
         super(client);
+    }
+
+    @FXML
+    public void submitCommandBtnHandler() {
+
+        String[] validCommands = { "mv", "cp", "ls", "mkdir", "ps", "whoami", "tree", "nano" };
+
+        String command = commandEntry.getText();
+
+        boolean valid = false;
+        for (String validCommand : validCommands) {
+            if (command.toLowerCase().startsWith(validCommand)) {
+                valid = true;
+                break;
+            }
+        }
+
+        if (command.isEmpty()) {
+            ClientUI.dialogue("Error", "Please enter a command", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+        }
+
+        else if (!valid) {
+            ClientUI.dialogue("Invalid command", "Invalid command entered", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+
+        }
+
+        else {
+            String os = System.getProperty("os.name").toLowerCase();
+            List<String> cmdList = new ArrayList<>();
+
+            if (os.contains("linux") || os.contains("mac")) {
+                cmdList.add("bash");
+                cmdList.add("-c");
+                cmdList.add(command);
+            }
+            else {
+                cmdList.add("cmd.exe");
+                cmdList.add("/c");
+                cmdList.add(command);
+            }
+
+            ProcessBuilder processBuilder = new ProcessBuilder(cmdList);
+            try {
+                cmdOutput.clear();
+                Process process = processBuilder.start();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    cmdOutput.appendText(line + "\n");
+                }
+
+                process.waitFor();
+                int exitCode = process.exitValue();
+                ClientUI.dialogue("Command executed", "Command executed with exit code " + exitCode, "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
+
+            }
+            catch (IOException | InterruptedException e) {
+                ClientUI.dialogue("Error", "An error occurred while executing the command", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+            }
+
+        }
+
     }
 
     @FXML
