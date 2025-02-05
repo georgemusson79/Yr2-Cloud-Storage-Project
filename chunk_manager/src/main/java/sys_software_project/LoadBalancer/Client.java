@@ -349,11 +349,12 @@ public final class Client implements ConnectsToLoadBalancer {
                         this.fos.close();
                     }
                     catch (IOException e) {
-                        e.printStackTrace();
                     }
                 }
 
                 await.complete(msg);
+                this.response.complete(null);
+                this.setStatus(Status.COMPLETE);
             }
 
             @Override

@@ -69,15 +69,12 @@ public class MainScreenController extends Controller {
         if (downloadLocation != null) {
             String downloadPath = downloadLocation.getAbsolutePath();
 
-            CompletableFuture.supplyAsync(() -> this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner)).thenAccept(res -> {
-                if (res != null) {
-                    Platform.runLater(() -> ClientUI.dialogue("Error", res, "Error", AlertType.ERROR));
-                }
+            String res = this.client.downloadFile(downloadPath, currentlySelectedFile.name, currentlySelectedFile.owner);
 
-                else {
-                    Platform.runLater(() -> ClientUI.dialogue("File downloaded", "The file has been downloaded to " + downloadPath, "Success", AlertType.INFORMATION));
-                }
-            });
+            if (res == null) {
+                Platform.runLater(() -> ClientUI.dialogue("File downloaded", "The file has been downloaded to " + downloadPath, "Success", AlertType.INFORMATION));
+            }
+
         }
 
     }
