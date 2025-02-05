@@ -231,20 +231,17 @@ public class LoadBalancer {
                         fileServer = fileManagerContainers.get(serverName);
                 }
 
-                // get first chunk from file server
-                HashMap<String, Object> fileMgrData = new HashMap<>();
-                fileMgrData.put("username", freq.username);
-                fileMgrData.put("taskID", this.taskID);
-                fileMgrData.put("serverFilePath", fileServerChunkPath);
-                fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
-
-                FileOutputStream fos = null;
                 try {
+
+                    // get first chunk from file server
+                    HashMap<String, Object> fileMgrData = new HashMap<>();
+                    fileMgrData.put("username", freq.username);
+                    fileMgrData.put("taskID", this.taskID);
+                    fileMgrData.put("serverFilePath", fileServerChunkPath);
+                    fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
+
                     Chunk firstChunk = (Chunk) response.get();
                     if (firstChunk == null) return false;
-
-                    fos = new FileOutputStream(firstChunk.fileName);
-                    fos.write(firstChunk.data);
 
                     HashMap<String, Object> data = new HashMap<>();
                     data.put("numChunks", firstChunk.totalChunks);
@@ -252,6 +249,7 @@ public class LoadBalancer {
                     data.put("loadBalancerTaskID", this.taskID);
                     response = new CompletableFuture<>();
                     client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
+
                     response.get();
 
                     String chunkActualFileName = firstChunk.fileName;
@@ -278,8 +276,6 @@ public class LoadBalancer {
                             return false;
                         }
 
-                        fos.write(chunk.data);
-
                         data = new HashMap<>();
                         data.put("numChunks", chunk.totalChunks);
                         data.put("chunk", chunk);
@@ -291,19 +287,11 @@ public class LoadBalancer {
 
                     }
                 }
-                catch (InterruptedException | ExecutionException | IOException e) {
+
+                catch (InterruptedException | ExecutionException e) {
+
                     e.printStackTrace();
                     return false;
-                }
-                finally {
-                    if (fos != null) {
-                        try {
-                            fos.close();
-                        }
-                        catch (IOException e) {
-                            e.printStackTrace();
-                        }
-                    }
                 }
 
                 // send chunks to client
@@ -320,7 +308,7 @@ public class LoadBalancer {
                     }
 
                     else {
-                        boolean canDownload = db.canRead(username, freq.fileOwner, freq.userFilePath);
+                        boolean canDownload = db.canRead(freq.username, freq.fileOwner, freq.userFilePath);
                         if (!canDownload) {
                             client.sendTaskFail("User does not have permission to download file", clientTaskID);
                             return;
@@ -517,8 +505,6 @@ public class LoadBalancer {
         logger.log(Level.INFO, "LoadBalancer started");
 
         this.db = new Database(url, username, password, false);
-        this.db.addUser("tmp", "tmp", true);
-        this.db.addUser("tmp2", "tmp2", false);
 
         Thread commandThread = new Thread(() -> {
             while (running) {

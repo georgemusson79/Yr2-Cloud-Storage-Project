@@ -247,6 +247,8 @@ public class Database {
         this.executeSQL(sql3);
         this.createProcs();
         this.clearTable(userOwnedFilesTable);
+        this.addUser("tmp", "tmp", true);
+        this.addUser("tmp2", "tmp2", false);
     }
 
     void deleteTable() throws SQLException {
@@ -258,8 +260,6 @@ public class Database {
     public Database(String url, String username, String password, boolean init) throws SQLException {
         this.db = DriverManager.getConnection(url, username, password);
         if (init) this.init();
-        this.createProcs();
-        this.clearTable(userOwnedFilesTable);
 
     }
 

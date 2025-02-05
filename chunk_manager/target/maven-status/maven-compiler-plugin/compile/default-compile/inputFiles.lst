@@ -1,37 +1,44 @@
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\FileUpload.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\Json.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\ClientUploadFile.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\FileManagerContainer.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\client\FileDownloadRequest.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\AddUserToDB.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\TryLogin.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\UI\Starter.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\FileMgr.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\FileMgrContainerConn.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\UI\App.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\RequestStorageSpace.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\SQL\Database.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\UI\LoginController.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\Packet.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\Chunk.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\ConnectsToLoadBalancer.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\SQL\DataType.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\Main.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\ClientTask.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\ChunkStream.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\ClientType.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\LoadBalancer.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\tasks\Task.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\client\Status.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\ClientConn.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\Connection.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\Misc.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\Client.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\PacketType.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\client\FileUploadRequest.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\SharedData.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\LoadBalancerConn.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\TaskList.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\SQL\Pair.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\LoadBalancer\DataWithID.java
-C:\Users\george\Documents\java\filechunker\chunk_manager\src\main\java\sys_software_project\UI\LoginController.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\ConnectsToLoadBalancer.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\SQL\Pair.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\tasks\AddUserToDB.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\UI\FileVBox.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\Packet.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\client\LocalDB.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\SQL\Database.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\client\UserFile.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\UploadTask.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\TaskList.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\TrafficLoad.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\Connection.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\client\FileUploadRequest.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\tasks\FileUpload.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\DownloadTask.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\SharedData.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\ChunkStream.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\Client.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\FileServerStatus.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\LoadBalancer.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\UI\LoginController.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\DataWithUsername.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\FileContainerStatus.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\tasks\Task.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\Misc.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\PacketType.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\client\FileDownloadRequest.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\tasks\TryLogin.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\UI\MainScreenController.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\UI\ShareFileController.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\DataWithID.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\FileManagerContainer.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\UI\ClientUI.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\tasks\ClientTask.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\SchedulingMethod.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\FileMgrContainerConn.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\UI\Controller.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\ClientType.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\Chunk.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\client\Status.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\SQL\DataType.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\ClientConn.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\LoadBalancerConn.java
+C:\Users\george\Documents\java\filechunker - Copy\chunk_manager\src\main\java\sys_software_project\LoadBalancer\TransferTask.java

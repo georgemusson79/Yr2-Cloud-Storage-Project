@@ -25,7 +25,11 @@ public class FileMgrContainerConn extends Connection {
         // file containers cannot start at exactly the same time as each other
         Thread.sleep((long) (1000 + Math.random() * 1000));
         String randomName = Misc.generateRandomString(16);
-        String ip = (args.length > 0) ? args[0] : "localhost";
+
+        if (args.length > 0) {
+            randomName = args[0];
+        }
+        String ip = "localhost";
         FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
     }
 
