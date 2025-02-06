@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Random;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -48,7 +49,7 @@ public class LoadBalancer {
 
     private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
     private final ServerSocket LoadBalancer;
-    private TaskList tasks = new TaskList();
+    private TaskList tasks = new TaskList(this);
 
     public Object fileManagerContainerLock = new Object();
     // name of file manager container with socket to file container
@@ -182,6 +183,27 @@ public class LoadBalancer {
 
         }
 
+    }
+
+    // generate a random time in ms to add to the task completion time depending on
+    // simulated
+    // traffic load
+    public int getRandomWaitTime() {
+        Random rand = new Random();
+        int randomExtraTime = 0;
+        switch (this.trafficLoad) {
+        case LOW:
+            randomExtraTime = rand.nextInt(0, 10000);
+            break;
+        case MEDIUM:
+            randomExtraTime = rand.nextInt(10000, 30000);
+            break;
+        case HIGH:
+            randomExtraTime = rand.nextInt(30000, 60000);
+            break;
+        }
+
+        return randomExtraTime;
     }
 
     public boolean verifyFileExists(String owner, String path) throws SQLException {
@@ -469,6 +491,16 @@ public class LoadBalancer {
     }
 
     public synchronized boolean handleFileChunkUpload(Chunk chunk, ClientConn client) {
+
+        // simulate traffic delay
+        int waitTime = this.getRandomWaitTime();
+        try {
+            Thread.sleep(waitTime);
+        }
+        catch (InterruptedException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
         if (chunk.index == 0) {
             FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
             if (fileServers == null) {

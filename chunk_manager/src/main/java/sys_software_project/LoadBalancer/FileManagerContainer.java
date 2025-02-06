@@ -29,6 +29,10 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     public PriorityQueue<UploadTask> uploadQueue = new PriorityQueue<>();
     public PriorityQueue<DownloadTask> downloadQueue = new PriorityQueue<>();
 
+    // set to true to simulate wait time in the file manager instead of the load
+    // balancer
+    public boolean waitInFileMgr = false;
+
     public int ID;
 
     // TODO assign these variables through a config file
@@ -214,6 +218,9 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     public int getRandomWaitTime() {
         Random rand = new Random();
         int randomExtraTime = 0;
+        if (!this.waitInFileMgr) {
+            return 0;
+        }
         switch (this.trafficLoad) {
         case LOW:
             randomExtraTime = rand.nextInt(0, 1000);

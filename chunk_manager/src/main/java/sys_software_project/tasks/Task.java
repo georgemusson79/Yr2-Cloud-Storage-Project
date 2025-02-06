@@ -10,6 +10,10 @@ import java.util.logging.Logger;
 import sys_software_project.client.Status;
 
 public abstract class Task extends Thread {
+
+    public long timeCreated;
+    public long timeToComplete;
+
     public int taskID;
     private Status status = Status.NOT_STARTED;
     public PropertyChangeSupport support = new PropertyChangeSupport(this);
@@ -76,6 +80,7 @@ public abstract class Task extends Thread {
     }
 
     public Task() {
+        this.timeCreated = System.currentTimeMillis();
     }
 
     public void run() {
