@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -27,6 +28,8 @@ import org.w3c.dom.Text;
 import sys_software_project.client.UserFile;
 
 public class Database {
+
+    private static final Logger logger = Logger.getLogger(Database.class.getName());
 
     private Connection db;
     String userTable = "User";
@@ -163,7 +166,7 @@ public class Database {
     }
 
     public UserFile[] getAllUserOwnedFiles(String username) throws SQLException {
-        String sql = "SELECT * from ownedfiles where username=?";
+        String sql = "SELECT DISTINCT FilePath from ownedfiles where username=?";
         PreparedStatement stmt = this.db.prepareStatement(sql);
         stmt.setString(1, username);
         ResultSet rs = stmt.executeQuery();
@@ -218,7 +221,7 @@ public class Database {
         }
 
         catch (java.sql.SQLIntegrityConstraintViolationException e) {
-            System.out.println(e);
+
             return false;
         }
     }
@@ -244,6 +247,8 @@ public class Database {
         this.executeSQL(sql3);
         this.createProcs();
         this.clearTable(userOwnedFilesTable);
+        this.addUser("tmp", "tmp", true);
+        this.addUser("tmp2", "tmp2", false);
     }
 
     void deleteTable() throws SQLException {
@@ -255,8 +260,6 @@ public class Database {
     public Database(String url, String username, String password, boolean init) throws SQLException {
         this.db = DriverManager.getConnection(url, username, password);
         if (init) this.init();
-        this.createProcs();
-        this.clearTable(userOwnedFilesTable);
 
     }
 
@@ -329,7 +332,7 @@ public class Database {
 
     }
 
-    public boolean userHasPermissionToDownload(String username, String owner, String path) throws SQLException {
+    public boolean canRead(String username, String owner, String path) throws SQLException {
         // check file exists
         boolean exists = (owner.equals(username)) ? this.fileExists(owner, path) : this.userHasBeenSharedFile(username, owner, path);
 
@@ -372,11 +375,46 @@ public class Database {
 
     }
 
-    public void deleteUserOwnedFiles(String username) throws SQLException {
-        String sql = "DELETE from OwnedFiles where username=?";
-        PreparedStatement stmt = this.db.prepareStatement(sql);
-        stmt.setString(1, username);
-        stmt.executeUpdate();
+    public boolean deleteUserOwnedFile(String username, String filename) {
+        try {
+            String sql = "DELETE from OwnedFiles where username=? AND FilePath=?";
+            PreparedStatement stmt = this.db.prepareStatement(sql);
+            stmt.setString(1, username);
+            stmt.setString(2, filename);
+            boolean success1 = stmt.executeUpdate() > 0;
+
+            String sharedFileSQL = "DELETE from SharedFiles where Ownername=? AND FilePath=?";
+            PreparedStatement sharedFileStmt = this.db.prepareStatement(sharedFileSQL);
+            sharedFileStmt.setString(1, username);
+            sharedFileStmt.setString(2, filename);
+            sharedFileStmt.executeUpdate();
+
+            return success1;
+        }
+        catch (SQLException e) {
+            logger.warning(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean deleteUserOwnedFiles(String username) {
+        try {
+            String sql = "DELETE from OwnedFiles where username=?";
+            PreparedStatement stmt = this.db.prepareStatement(sql);
+            stmt.setString(1, username);
+            boolean success1 = stmt.executeUpdate() > 0;
+
+            String sharedFileSQL = "DELETE from SharedFiles where Ownername=?";
+            PreparedStatement sharedFileStmt = this.db.prepareStatement(sharedFileSQL);
+            sharedFileStmt.setString(1, username);
+            boolean success2 = sharedFileStmt.executeUpdate() > 0;
+
+            return success1 && success2;
+        }
+        catch (SQLException e) {
+            logger.warning(e.getMessage());
+            return false;
+        }
 
     }
 
@@ -389,6 +427,66 @@ public class Database {
         stmt.setString(1, username);
         stmt.executeUpdate();
 
+    }
+
+    public String[] getFileServerName(String username, String filename) {
+        String sql = "SELECT pathToFirstChunk from ownedfiles where username=? AND filePath=?";
+        ArrayList<String> files = new ArrayList<>();
+
+        ArrayList<String> fileServers = new ArrayList<>();
+        try {
+            PreparedStatement stmt = this.db.prepareStatement(sql);
+            stmt.setString(1, username);
+            stmt.setString(2, filename);
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                String pathToFirstChunk = rs.getString("pathToFirstChunk");
+                files.add(pathToFirstChunk);
+            }
+
+            for (String fileString : files) {
+                String[] splitFile = fileString.split("/");
+                fileServers.add(splitFile[0]);
+            }
+
+        }
+        catch (SQLException e) {
+            return null;
+        }
+
+        return fileServers.toArray(new String[0]);
+    }
+
+    public boolean canWrite(String owner, String filename, String username) {
+        // check if user owns the file first
+        String sql = "SELECT * from ownedfiles where username=? AND filePath=?";
+        try {
+            PreparedStatement stmt = this.db.prepareStatement(sql);
+            stmt.setString(1, owner);
+            stmt.setString(2, filename);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return true;
+            }
+            else {
+                String sql2 = "SELECT * from SharedFiles where username=? AND Ownername=? AND FilePath=?";
+                PreparedStatement stmt2 = this.db.prepareStatement(sql2);
+                stmt2.setString(1, username);
+                stmt2.setString(2, owner);
+                stmt2.setString(3, filename);
+                ResultSet rs2 = stmt2.executeQuery();
+                if (rs2.next()) {
+                    boolean canWrite = rs2.getBoolean("canWrite");
+                    return canWrite;
+                }
+                else {
+                    return false;
+                }
+            }
+        }
+        catch (SQLException e) {
+            return false;
+        }
     }
 
 }

@@ -4,12 +4,17 @@ import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketException;
 import java.util.HashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
+import javafx.scene.chart.PieChart.Data;
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
+import sys_software_project.UI.MainScreenController;
+import sys_software_project.client.UserFile;
 
 public class LoadBalancerConn extends Connection {
-
+    private static final Logger logger = Logger.getLogger(LoadBalancerConn.class.getName());
     private ConnectsToLoadBalancer client;
 
     public LoadBalancerConn(Socket dest, ConnectsToLoadBalancer client) {
@@ -19,18 +24,17 @@ public class LoadBalancerConn extends Connection {
     }
 
     public void handlePacketAsEndUser(Packet p) {
+        // handles all packets sent to the client from the load balancer
         Client c = (Client) client;
         DataWithID data;
 
         switch (p.getRequestType()) {
         case DEBUG:
-            System.out.println("DEBUG: recieved packet");
+            logger.log(Level.INFO, "DEBUG: received packet");
             break;
-        case ACCEPT:
 
-            break;
         case ASSIGN_ID:
-            System.out.println("Assigned ID of " + p.data);
+            logger.log(Level.INFO, "Assigned ID of " + p.data);
             c.init((int) p.data);
             break;
         case DISCONNECT:
@@ -43,10 +47,7 @@ public class LoadBalancerConn extends Connection {
             break;
         case NULL:
             break;
-        case REJECT:
-            break;
-        case UPLOAD_FILE:
-            break;
+
         case TASK_RESPONSE:
             data = (DataWithID) p.data;
             c.tasks.sendResponse(data);
@@ -55,10 +56,17 @@ public class LoadBalancerConn extends Connection {
             data = (DataWithID) p.data;
             c.tasks.sendFail(data);
             break;
-        default:
+
+        case CLIENT_UPDATE_FILES:
+            c.ui.updateFiles();
             break;
 
+        case DELETE_FILE:
+
+        default:
+            break;
         }
+
     }
 
     @Override
@@ -67,8 +75,9 @@ public class LoadBalancerConn extends Connection {
 
             try {
                 Packet p = this.recvPacket();
+
                 if (p.getRequestType() == PacketType.DISCONNECT) {
-                    // running = false;
+                    running = false;
                 }
                 else {
                     this.handlePacket(p);
@@ -76,8 +85,7 @@ public class LoadBalancerConn extends Connection {
 
             }
             catch (SocketException e) {
-                // running = false;
-                System.out.println("disconnected");
+                logger.log(Level.WARNING, "disconnected");
             }
 
         }
@@ -85,19 +93,24 @@ public class LoadBalancerConn extends Connection {
     }
 
     public void handlePacketAsFileManager(Packet p) throws IOException {
+        // handles all packets sent to the file manager from the load balancer
         FileManagerContainer c = (FileManagerContainer) client;
+        HashMap<String, Object> data = new HashMap<>();
+        String username;
 
         if (p.getRequestType() == PacketType.ASSIGN_ID) {
 
             HashMap<String, Object> res = (HashMap) p.data;
             if ((boolean) res.get("success") == false) {
-                System.err.println("Unable to begin file server, name already taken");
+                logger.log(Level.SEVERE, "Unable to begin file server, name already taken");
                 System.exit(1);
             }
 
             else {
                 c.ID = (int) res.get("id");
-                System.out.println("Assigned ID of " + c.ID);
+                TrafficLoad trafficLoad = (TrafficLoad) res.get("baseTrafficLoad");
+                c.setTrafficLoad(trafficLoad);
+                logger.log(Level.INFO, "Assigned ID of " + c.ID);
             }
             return;
 
@@ -105,24 +118,33 @@ public class LoadBalancerConn extends Connection {
 
         if (p.getRequestType() == PacketType.DEBUG) {
 
-            System.out.println("DEBUG: recieved packet");
+            logger.log(Level.INFO, "DEBUG: received packet");
             return;
         }
 
-        HashMap<String, Object> data;
-        data = (HashMap) p.data;
-        int taskID = (int) data.get("taskID");
-        String username = (String) data.get("username");
+        int taskID;
 
         switch (p.getRequestType()) {
-        case ACCEPT:
+        case GET_STATUS:
+
+            FileContainerStatus status = c.getStatus();
+            taskID = (int) p.data;
+            this.sendData(new Packet(new DataWithID(status, taskID), PacketType.TASK_RESPONSE));
             break;
 
+        case SET_TRAFFIC_LOAD:
+            TrafficLoad load = (TrafficLoad) p.data;
+            c.setTrafficLoad(load);
+            break;
         case DISCONNECT:
             break;
         case DOWNLOAD_FILE:
+            data = (HashMap) p.data;
+            taskID = (int) data.get("taskID");
+            username = (String) data.get("username");
             String filePath = (String) data.get("serverFilePath");
-            c.downloadFileChunk(username, filePath, taskID);
+            // c.downloadFileChunk(username, filePath, taskID);
+            c.queueDownload(filePath, taskID, username);
             break;
         case IDENTIFY:
             break;
@@ -130,19 +152,29 @@ public class LoadBalancerConn extends Connection {
             break;
         case NULL:
             break;
-        case REJECT:
-            break;
-        case UPLOAD_FILE:
-            break;
-        case ALLOCATE_SPACE:
 
-            long kb = (long) data.get("kb");
+        case DELETE_FILE:
+            DataWithID dataWithID = (DataWithID) p.data;
+            data = (HashMap) dataWithID.data;
+            taskID = dataWithID.ID;
+            username = (String) data.get("owner");
+            String fileToDelete = (String) data.get("filename");
+            boolean res = c.deleteFile(username, fileToDelete);
 
-            c.allocateSpace(kb, taskID, username);
+            if (res) {
+                this.sendData(new Packet(new DataWithID(true, taskID), PacketType.TASK_RESPONSE));
+            }
+            else {
+                this.sendData(new Packet(new DataWithID(false, taskID), PacketType.TASK_FAILED));
+            }
             break;
+
         case UPLOAD_FILE_CHUNK:
+            data = (HashMap) p.data;
             Chunk uploadChunk = (Chunk) data.get("chunk");
-            c.uploadFileChunk(uploadChunk, username, taskID);
+            username = (String) data.get("username");
+            c.queueUpload(uploadChunk, username);
+            // c.uploadFileChunk(uploadChunk, username);
             break;
 
         default:

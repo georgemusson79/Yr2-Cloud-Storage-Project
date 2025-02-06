@@ -5,21 +5,32 @@ import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Random;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
 
 import sys_software_project.Misc;
+import sys_software_project.PacketType;
+import sys_software_project.tasks.Task;
 
 //handles all data recieved by the load balancer from the file managers
 
 public class FileMgrContainerConn extends Connection {
 
+    private static final Logger logger = Logger.getLogger(FileMgrContainerConn.class.getName());
+
     public static void main(String[] args) throws IOException, InterruptedException {
         // file containers cannot start at exactly the same time as each other
         Thread.sleep((long) (1000 + Math.random() * 1000));
         String randomName = Misc.generateRandomString(16);
-        String ip = (args.length > 0) ? args[0] : "localhost";
-        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName);
+
+        if (args.length > 0) {
+            randomName = args[0];
+        }
+        String ip = "localhost";
+        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
     }
 
     private LoadBalancer loadBalancer;
@@ -43,15 +54,28 @@ public class FileMgrContainerConn extends Connection {
         HashMap<String, Object> mapData;
         switch (p.getRequestType()) {
         case DEBUG:
-            System.out.println("DEBUG: recieved packet");
+            logger.log(Level.INFO, "DEBUG: received packet");
             break;
         case DISCONNECT:
-            System.out.println("file server " + this.name + " disconnected");
+            logger.log(Level.INFO, "file server " + this.name + " disconnected");
             break;
-        case ACCEPT:
+
+        case CLIENT_TASK_FAILED:
+            DataWithUsername data = (DataWithUsername) p.data;
+            DataWithID dataWithID = (DataWithID) data.data;
+            String username = data.username;
+
+            for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendTaskFail((String) dataWithID.data, dataWithID.ID);
             break;
-        case ALLOCATE_SPACE:
+
+        case CLIENT_TASK_RESPONSE:
+            data = (DataWithUsername) p.data;
+            dataWithID = (DataWithID) data.data;
+            username = data.username;
+
+            for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendResponse(dataWithID.data, dataWithID.ID);
             break;
+
         case ASSIGN_ID:
             break;
         case DOWNLOAD_FILE:
@@ -62,31 +86,31 @@ public class FileMgrContainerConn extends Connection {
             break;
         case NULL:
             break;
-        case REJECT:
-            break;
-        case UPLOAD_FILE:
-            break;
+
         case TASK_RESPONSE:
-            if (p.data instanceof Boolean) {
-                System.out.println("here");
-            }
             loadBalancer.handleTaskResponse((DataWithID) p.data);
 
             break;
         case SQL_ADD_USER_FILE:
-            mapData = (HashMap) p.data;
-            String username = (String) mapData.get("username");
-            String serverFilePath = (String) mapData.get("serverFilePath");
-            String userDisplayPath = (String) mapData.get("userDisplayPath");
-            long fileSizeKB = (long) mapData.get("fileSize");
-            SecretKey secretKey = (SecretKey) mapData.get("secretKey");
-
             try {
+                mapData = (HashMap) p.data;
+                username = (String) mapData.get("username");
+                String serverFilePath = (String) mapData.get("serverFilePath");
+                String userDisplayPath = (String) mapData.get("userDisplayPath");
+                SecretKey secretKey = (SecretKey) mapData.get("secretKey");
+
                 this.loadBalancer.db.addFile(username, serverFilePath, userDisplayPath, secretKey);
+
             }
-            catch (SQLException e) {
-                e.printStackTrace();
+
+            catch (Exception e) {
             }
+            break;
+
+        case CLIENT_UPDATE_FILES:
+            username = (String) p.data;
+            for (ClientConn cli : this.loadBalancer.connections) if (cli.username.equals(username)) cli.sendData(new Packet(null, PacketType.CLIENT_UPDATE_FILES));
+            break;
         default:
             break;
 

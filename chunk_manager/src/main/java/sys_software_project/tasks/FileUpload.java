@@ -1,5 +1,6 @@
 package sys_software_project.tasks;
 
+import java.util.logging.Level;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
@@ -60,7 +61,7 @@ public class FileUpload extends Task {
                 hashResponse = (HashMap<String, Object>) this.response.get();
                 this.setStatus(Status.PROCESSING);
                 this.responses.put((Integer) hashResponse.get("serverID"), (Boolean) hashResponse.get("response"));
-                System.out.println("recieved response from file server " + hashResponse.get("serverID") + " got response:" + hashResponse.get("response"));
+                logger.log(java.util.logging.Level.INFO, "response received from the file server " + hashResponse.get("serverID") + " with response " + hashResponse.get("response"));
                 this.numResponses++;
                 if (this.numResponses == workingContainers.size()) {
                     HashMap<String, Object> formattedData = new HashMap<>();
@@ -71,8 +72,7 @@ public class FileUpload extends Task {
 
         }
         catch (InterruptedException | ExecutionException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
+            this.client.sendData(new Packet(new DataWithID("Unable to connect to file servers", this.clientTaskID), PacketType.TASK_FAILED));
         }
 
     }

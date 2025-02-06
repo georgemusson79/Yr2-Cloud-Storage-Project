@@ -6,20 +6,54 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import sys_software_project.LoadBalancer.Client;
 import sys_software_project.SQL.Pair;
 import sys_software_project.client.UserFile;
+import javafx.animation.AnimationTimer;
 
 public class ClientUI extends Application {
     private static boolean connectionSuccess;
     private static Client clientInstance;
     private Client client;
     Stage primaryStage;
+    public Controller controller;
+    private String displayError = null;
+
+    public void setDisplayError(String error) {
+        this.displayError = error;
+    }
+
+    @SuppressWarnings("unchecked")
+    public Dialog dialogWithTextField(String title, String header) {
+        Dialog shareDialog = new Dialog();
+        shareDialog.setTitle(title);
+        shareDialog.setHeaderText(header);
+        VBox content = new VBox();
+        content.setStyle("-fx-padding: 10;");
+        TextField usernameField = new TextField();
+        content.getChildren().add(usernameField);
+
+        shareDialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.OK);
+        shareDialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CANCEL);
+        shareDialog.getDialogPane().setContent(content);
+
+        shareDialog.setResultConverter(buttonType -> {
+            if (buttonType == javafx.scene.control.ButtonType.OK) {
+                return usernameField.getText();
+            }
+            return null;
+        });
+        return shareDialog;
+    }
 
     public static void dialogue(String headerMsg, String contentMsg, String title, Alert.AlertType type) {
 
@@ -39,12 +73,20 @@ public class ClientUI extends Application {
         Scene scene = new Scene(root);
         primaryStage.setScene(scene);
         primaryStage.show();
+        this.controller = controller;
     }
 
     @Override
     public void start(Stage primaryStage) throws IOException, InterruptedException, ExecutionException {
         this.primaryStage = primaryStage;
         this.client = clientInstance;
+        this.client.ui = this;
+
+        // exit the program when the window is closed
+        primaryStage.setOnCloseRequest(event -> {
+            System.exit(0);
+        });
+
         if (connectionSuccess) {
             try {
                 Pair<String, String> login = client.db.fetchLastLogin();
@@ -75,6 +117,22 @@ public class ClientUI extends Application {
         else {
             dialogue("Error", "Unable to connect to server at IP " + client.getIP() + " on port " + client.getPort() + " Shutting down.", "Error", Alert.AlertType.ERROR);
             System.exit(1);
+        }
+
+    }
+
+    public void updateFiles() {
+        if (controller.getClass() == MainScreenController.class) {
+            MainScreenController ctrler = (MainScreenController) controller;
+
+            Platform.runLater(() -> {
+                try {
+                    ctrler.displayUserOwnedFiles();
+                }
+                catch (InterruptedException | ExecutionException e) {
+
+                }
+            });
         }
 
     }

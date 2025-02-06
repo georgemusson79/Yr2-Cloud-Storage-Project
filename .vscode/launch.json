@@ -50,7 +50,20 @@
             "name": "FileMgrContainerConn",
             "request": "launch",
             "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
-            "projectName": "sys_software_project"
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer0"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn2",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer1"
+            ]
         },
         {
             "type": "java",
@@ -94,6 +107,18 @@
             "name": "2 file containers",
             "configurations": [
                 "LoadBalancer",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn2",
+                "Client"
+            ]
+        },
+        {
+            "name": "5 file containers",
+            "configurations": [
+                "LoadBalancer",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn",
                 "FileMgrContainerConn",
                 "FileMgrContainerConn",
                 "Client"

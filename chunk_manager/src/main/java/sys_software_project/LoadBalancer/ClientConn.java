@@ -3,11 +3,13 @@ package sys_software_project.LoadBalancer;
 import java.net.Socket;
 import java.sql.SQLException;
 import java.util.HashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
+import javafx.scene.control.Alert;
 import sys_software_project.Chunk;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileDownloadRequest;
-import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.client.UserFile;
 import sys_software_project.tasks.Task;
@@ -15,6 +17,7 @@ import sys_software_project.tasks.Task;
 //link to the client that the load balancer holds
 
 public class ClientConn extends Connection {
+    private static final Logger logger = Logger.getLogger(ClientConn.class.getName());
     public int sessionID;
     private LoadBalancer loadBalancer;
     private Task currentTask = null;
@@ -34,14 +37,14 @@ public class ClientConn extends Connection {
     }
 
     public void terminate() {
-        System.out.println("client " + this.username + " disconnected");
+        logger.log(Level.INFO, "client " + this.username + " disconnected");
         loadBalancer.connections.remove(this);
     }
 
     @Override
     public void handlePacket(Packet p) {
 
-        System.out.println(p.getRequestType());
+        logger.log(Level.INFO, p.getRequestType().toString());
         DataWithID dataWithID;
         int taskID;
         HashMap<String, Object> dataHashMap;
@@ -50,26 +53,11 @@ public class ClientConn extends Connection {
         case DISCONNECT:
             this.terminate();
             break;
-        case UPLOAD_FILE:
-            try {
-                FileUploadRequest req = (FileUploadRequest) p.data;
-                this.loadBalancer.handleFileUploadRequest(req, this);
-                System.out.println("done");
-            }
-            catch (ClassCastException e) {
-                System.out.println("data is not of the correct type");
-            }
 
-            break;
         case UPLOAD_FILE_CHUNK:
-            dataWithID = (DataWithID) p.data;
-            taskID = (int) dataWithID.ID;
-            Chunk chunk = (Chunk) dataWithID.data;
-            try {
-                this.loadBalancer.handleFileChunkUpload(chunk, this, taskID);
-            }
-            catch (Exception e) {
-            }
+            Chunk chunk = (Chunk) p.data;
+            this.loadBalancer.handleFileChunkUpload(chunk, this);
+
             break;
         case DOWNLOAD_FILE:
             dataWithID = (DataWithID) p.data;
@@ -97,24 +85,36 @@ public class ClientConn extends Connection {
             break;
         case REQUEST_FILENAMES:
             taskID = (int) p.data;
-            Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
-            try {
-                UserFile[] files = this.loadBalancer.getAllFiles(this.username);
-                reqResponse.data = new DataWithID(files, taskID);
+            new Thread(() -> {
 
-                if (files.length == 0) {
-                    reqResponse.data = new DataWithID("No files found", taskID);
-                    reqResponse.requestType = PacketType.TASK_FAILED;
+                Packet reqResponse = new Packet(null, PacketType.TASK_RESPONSE);
+                try {
+                    UserFile[] files = this.loadBalancer.getAllFiles(this.username);
+                    reqResponse.data = new DataWithID(files, taskID);
+
+                    if (files.length == 0) {
+                        reqResponse.data = new DataWithID("No files found", taskID);
+                        reqResponse.requestType = PacketType.TASK_FAILED;
+                    }
+
+                    logger.log(Level.INFO, "Response recieved, sending files to client");
+
                 }
 
-            }
+                catch (SQLException e) {
+                    reqResponse.data = new DataWithID("Error getting files", taskID);
+                    reqResponse.requestType = PacketType.TASK_FAILED;
+                }
+                boolean sent = this.sendData(reqResponse);
+                if (!sent) {
+                    logger.log(Level.SEVERE, "Failed to send files to client");
+                }
 
-            catch (SQLException e) {
-                reqResponse.data = new DataWithID("Error getting files", taskID);
-                reqResponse.requestType = PacketType.TASK_FAILED;
-            }
+                else
+                    logger.log(Level.INFO, "Sent files to client");
 
-            this.sendData(reqResponse);
+            }).start();
+
             break;
         case SHARE_FILE:
             dataWithID = (DataWithID) p.data;
@@ -124,6 +124,13 @@ public class ClientConn extends Connection {
             file.owner = this.username;
             String whoTo = (String) info.get("whoTo");
             this.loadBalancer.shareFile(file, whoTo, taskID, this);
+            break;
+
+        case DELETE_FILE:
+            dataWithID = (DataWithID) p.data;
+            taskID = (int) dataWithID.ID;
+            UserFile fileToDelete = (UserFile) dataWithID.data;
+            this.loadBalancer.deleteFile(fileToDelete.owner, fileToDelete.name, taskID, this);
             break;
 
         case DELETE_USER:
@@ -138,6 +145,10 @@ public class ClientConn extends Connection {
             taskID = (int) dataWithID.ID;
             dataHashMap = (HashMap) dataWithID.data;
             this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), true, this, taskID);
+            break;
+
+        case LOGOUT:
+            this.username = "";
             break;
 
         default:

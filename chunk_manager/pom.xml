@@ -71,6 +71,23 @@
             <mainClass>sys_software_project.UI.App</mainClass>
         </configuration>
     </plugin>
-        </plugins>
+
+            <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <version>3.2.0</version>
+            <configuration>
+                <archive>
+                    <manifest>
+                        <mainClass>sys_software_project.LoadBalancer.Client</mainClass>
+                    </manifest>
+                </archive>
+                <source>23</source>
+                <target>23</target>
+            </configuration>
+        </plugin>
+    </plugins>
+        
+
     </build>
 </project>

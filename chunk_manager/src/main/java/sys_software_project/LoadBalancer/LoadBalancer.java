@@ -8,33 +8,36 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Random;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 
 import javax.crypto.SecretKey;
+import java.io.FileOutputStream;
 
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.PacketType;
 import sys_software_project.SQL.Database;
 import sys_software_project.client.FileDownloadRequest;
-import sys_software_project.client.FileUploadRequest;
 import sys_software_project.client.Status;
 import sys_software_project.client.UserFile;
 import sys_software_project.tasks.AddUserToDB;
 import sys_software_project.tasks.FileUpload;
-import sys_software_project.tasks.RequestStorageSpace;
 import sys_software_project.tasks.Task;
 import sys_software_project.tasks.TryLogin;
 
 public class LoadBalancer {
-
+    private static final Logger logger = Logger.getLogger(LoadBalancer.class.getName());
     private int endsessionIDCount = 0;
     private int fileMgrIDCount = 0;
     private int numFileContainersToUpload = 4;
 
-    private String schedulingType = "roundRobin";
+    private TrafficLoad trafficLoad = TrafficLoad.LOW;
+    private SchedulingMethod schedulingType = SchedulingMethod.ROUND_ROBIN;
 
     private int roundRobinIndex = 0;
 
@@ -46,7 +49,7 @@ public class LoadBalancer {
 
     private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
     private final ServerSocket LoadBalancer;
-    private TaskList tasks = new TaskList();
+    private TaskList tasks = new TaskList(this);
 
     public Object fileManagerContainerLock = new Object();
     // name of file manager container with socket to file container
@@ -65,17 +68,75 @@ public class LoadBalancer {
             return this.numFileContainersToUpload;
     }
 
+    public void setTrafficLoad(TrafficLoad trafficLoad) {
+        this.trafficLoad = trafficLoad;
+        for (FileMgrContainerConn fileServer : this.fileManagerContainers.values()) {
+            fileServer.sendData(new Packet(trafficLoad, PacketType.SET_TRAFFIC_LOAD));
+        }
+    }
+
+    public void deleteFile(String owner, String filename, int taskID, ClientConn client) {
+        Task t = new Task() {
+
+            @Override
+            public void doTask() {
+
+                boolean canWrite = db.canWrite(owner, filename, client.username);
+                if (!canWrite) {
+                    client.sendTaskFail("User does not have permission to delete file", taskID);
+                    return;
+                }
+
+                int successCount = 0;
+                String[] fileInstances = db.getFileServerName(owner, filename);
+                for (String fileInstance : fileInstances) {
+                    FileMgrContainerConn fileServer = fileManagerContainers.get(fileInstance);
+                    if (fileServer == null) client.sendTaskFail("File server not found", taskID);
+                    HashMap<String, Object> data = new HashMap<>();
+                    data.put("owner", owner);
+                    data.put("filename", filename);
+                    if (!fileServer.sendData(new Packet(new DataWithID(data, taskID), PacketType.DELETE_FILE))) {
+                        client.sendTaskFail("Unable to connect to the file server", taskID);
+                        return;
+                    }
+                    boolean success = (boolean) this.awaitResponse();
+
+                    if (!success) {
+                        client.sendData(new Packet(new DataWithID("Unable to delete file", taskID), PacketType.TASK_FAILED));
+                        return;
+                    }
+
+                }
+
+                if (db.deleteUserOwnedFile(owner, filename))
+                    client.sendData(new Packet(new DataWithID("", taskID), PacketType.TASK_RESPONSE));
+                else
+                    client.sendData(new Packet(new DataWithID("Unable to delete file", taskID), PacketType.TASK_FAILED));
+
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                this.response.complete(data);
+            }
+
+        };
+
+        this.tasks.addTask(t);
+
+    }
+
     private void _handleInitialConnection(Socket s) throws IOException, ClassNotFoundException {
         Connection c = new Connection(s);
         Packet p = c.recvPacket();
         if (p.getRequestType() == PacketType.IDENTIFY) {
             if (p.data == null) {
-                System.out.println("Unable to connect to client because data was null");
+                logger.log(Level.WARNING, "Unable to connect to client because data was null");
             }
             else {
                 HashMap<String, Object> data = (HashMap) p.data;
                 ClientType type = (ClientType) data.get("kind");
-                System.out.println(data);
+                logger.log(Level.INFO, data.toString());
 
                 switch (type) {
 
@@ -92,6 +153,7 @@ public class LoadBalancer {
 
                 case FILE_MANAGER:
                     HashMap<String, Object> response = new HashMap<>();
+                    response.put("baseTrafficLoad", this.trafficLoad);
 
                     boolean success = true;
                     int id = -1;
@@ -123,6 +185,27 @@ public class LoadBalancer {
 
     }
 
+    // generate a random time in ms to add to the task completion time depending on
+    // simulated
+    // traffic load
+    public int getRandomWaitTime() {
+        Random rand = new Random();
+        int randomExtraTime = 0;
+        switch (this.trafficLoad) {
+        case LOW:
+            randomExtraTime = rand.nextInt(0, 10000);
+            break;
+        case MEDIUM:
+            randomExtraTime = rand.nextInt(10000, 30000);
+            break;
+        case HIGH:
+            randomExtraTime = rand.nextInt(30000, 60000);
+            break;
+        }
+
+        return randomExtraTime;
+    }
+
     public boolean verifyFileExists(String owner, String path) throws SQLException {
         return this.db.fileExists(owner, path);
     }
@@ -133,7 +216,7 @@ public class LoadBalancer {
             @Override
             public void sendResponse(Object data) {
                 if (data == null) {
-                    System.out.println("Unable to continue");
+                    logger.log(Level.WARNING, "Unable to continue");
                 }
 
                 response.complete(data);
@@ -152,7 +235,7 @@ public class LoadBalancer {
                 try {
                     boolean ready = (boolean) this.response.get();
                     response = new CompletableFuture<>();
-                    if (ready) System.out.println("client recieved key");
+                    if (ready) logger.log(Level.INFO, "client received key");
                 }
                 catch (InterruptedException | ExecutionException e) {
                 }
@@ -170,14 +253,15 @@ public class LoadBalancer {
                         fileServer = fileManagerContainers.get(serverName);
                 }
 
-                // get first chunk from file server
-                HashMap<String, Object> fileMgrData = new HashMap<>();
-                fileMgrData.put("username", freq.username);
-                fileMgrData.put("taskID", this.taskID);
-                fileMgrData.put("serverFilePath", fileServerChunkPath);
-                fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
-
                 try {
+
+                    // get first chunk from file server
+                    HashMap<String, Object> fileMgrData = new HashMap<>();
+                    fileMgrData.put("username", freq.username);
+                    fileMgrData.put("taskID", this.taskID);
+                    fileMgrData.put("serverFilePath", fileServerChunkPath);
+                    fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
+
                     Chunk firstChunk = (Chunk) response.get();
                     if (firstChunk == null) return false;
 
@@ -187,6 +271,7 @@ public class LoadBalancer {
                     data.put("loadBalancerTaskID", this.taskID);
                     response = new CompletableFuture<>();
                     client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
+
                     response.get();
 
                     String chunkActualFileName = firstChunk.fileName;
@@ -220,13 +305,15 @@ public class LoadBalancer {
 
                         client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
                         response.get();
-                        System.out.println("chunk sent successfully");
+                        logger.log(Level.INFO, "chunk sent successfully");
 
                     }
                 }
+
                 catch (InterruptedException | ExecutionException e) {
-                    // TODO Auto-generated catch block
+
                     e.printStackTrace();
+                    return false;
                 }
 
                 // send chunks to client
@@ -243,7 +330,7 @@ public class LoadBalancer {
                     }
 
                     else {
-                        boolean canDownload = verifyUserCanDownload(client.username, freq);
+                        boolean canDownload = db.canRead(freq.username, freq.fileOwner, freq.userFilePath);
                         if (!canDownload) {
                             client.sendTaskFail("User does not have permission to download file", clientTaskID);
                             return;
@@ -376,7 +463,7 @@ public class LoadBalancer {
             while (fileServersObtained < numFileServersRequired) {
                 FileMgrContainerConn fileServer = null;
                 switch (this.schedulingType) {
-                case "roundRobin":
+                case ROUND_ROBIN:
 
                     fileServer = this.roundRobinGetNextFileServer();
 
@@ -403,46 +490,53 @@ public class LoadBalancer {
 
     }
 
-    public void handleFileUploadRequest(FileUploadRequest req, ClientConn client) {
+    public synchronized boolean handleFileChunkUpload(Chunk chunk, ClientConn client) {
 
-        // TODO error handling if no continer
+        // simulate traffic delay
+        int waitTime = this.getRandomWaitTime();
+        try {
+            Thread.sleep(waitTime);
+        }
+        catch (InterruptedException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+        if (chunk.index == 0) {
+            FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
+            if (fileServers == null) {
+                return false;
+            }
+            this.userAllowedFileConns.put(client.username, fileServers);
 
-        FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
-
-        if (fileServers == null) {
-            client.sendTaskFail("Unable to connect to miniumum required file servers, abort", req.clientTaskID);
-            return;
         }
 
-        for (FileMgrContainerConn fileServer : fileServers) {
-            Task t = new RequestStorageSpace(req, fileServer, client, this, fileServers.length);
-            this.tasks.addTask(t);
-        }
-
-        // t.begin(false);
-
-    }
-
-    public synchronized void handleFileChunkUpload(Chunk chunk, ClientConn client, int clientTaskID) throws Exception {
         FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.username);
-
-        if (fileConns == null) {
-            System.err.println("no file containers allocated, unable to continue");
-            client.sendTaskFail("no file containers allocated, unable to continue", clientTaskID);
-            return;
-        }
-        FileUpload t = new FileUpload(client.username, chunk, fileConns, client, clientTaskID, this.getNumFileContainersToUpload());
+        // if last chunk remove user from allowed file conns
         if (chunk.index == chunk.totalChunks - 1) this.userAllowedFileConns.remove(client.username);
-        this.tasks.addTask(t);
+        if (fileConns.length == 0) return false;
+
+        boolean success = true;
+        String username = client.username;
+        HashMap<String, Object> data = new HashMap<>();
+        data.put("chunk", chunk);
+        data.put("username", username);
+
+        for (FileMgrContainerConn fileConn : fileConns) {
+            boolean res = fileConn.sendData(new Packet(data, PacketType.UPLOAD_FILE_CHUNK));
+            if (!res) {
+                success = false;
+                break;
+            }
+        }
+
+        return success;
     }
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
         LoadBalancer = new ServerSocket(port);
-        System.out.println("LoadBalancer started");
+        logger.log(Level.INFO, "LoadBalancer started");
 
         this.db = new Database(url, username, password, false);
-        this.db.addUser("tmp", "tmp", true);
-        this.db.addUser("tmp2", "tmp2", false);
 
         Thread commandThread = new Thread(() -> {
             while (running) {
@@ -461,7 +555,7 @@ public class LoadBalancer {
                 }
             }
 
-            System.out.println(s.getRemoteSocketAddress().toString() + " connected");
+            logger.log(Level.INFO, s.getRemoteSocketAddress().toString() + " connected");
         }
 
     }
@@ -470,7 +564,40 @@ public class LoadBalancer {
         System.out.println("Enter command");
         Scanner sc = new Scanner(System.in);
         String command = sc.nextLine();
-        System.out.println("Command entered: " + command);
+        if (command.equals("status")) {
+            for (FileMgrContainerConn fileServer : this.fileManagerContainers.values()) {
+                CompletableFuture<FileContainerStatus> completable = new CompletableFuture<>();
+                this.getFileContainerStatus(fileServer, completable);
+                completable.thenAccept((status) -> {
+                    System.out.println("File Server: " + fileServer.name);
+                    System.out.println("Num pending uploads: " + status.numPendingUploads);
+                    System.out.println("Num pending downloads: " + status.numPendingDownloads);
+                    System.out.println("Estimated time to complete uploads: " + status.estimatedTimeToCompleteUploads);
+                    System.out.println("Estimated time to complete downloads: " + status.estimatedTimeToCompleteDownloads);
+                    System.out.println("Time of last task started: " + status.timeOfLastTaskStarted);
+                });
+            }
+        }
+
+        if (command.equals("traffic")) {
+            // sc.close();
+            System.out.println("Enter traffic load");
+            // sc = new Scanner(System.in);
+            String load = "high";
+            switch (load) {
+            case "low":
+                this.setTrafficLoad(TrafficLoad.LOW);
+                break;
+            case "medium":
+                this.setTrafficLoad(TrafficLoad.MEDIUM);
+                break;
+            case "high":
+                this.setTrafficLoad(TrafficLoad.HIGH);
+                break;
+            }
+            this.setTrafficLoad(trafficLoad);
+        }
+        logger.log(Level.INFO, "Command entered: " + command);
     }
 
     public void shareFile(UserFile file, String whoTo, int clientTaskID, ClientConn client) {
@@ -507,12 +634,32 @@ public class LoadBalancer {
         return allfiles;
     }
 
+    public void getFileContainerStatus(FileMgrContainerConn fileServer, CompletableFuture<FileContainerStatus> completable) {
+        Task t = new Task() {
+            @Override
+            public void doTask() {
+                if (!fileServer.sendData(new Packet(this.taskID, PacketType.GET_STATUS))) {
+                    response.complete(null);
+                }
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                completable.complete((FileContainerStatus) data);
+            }
+
+        };
+
+        this.tasks.addTask(t);
+
+    }
+
     public boolean verifyUserCanDownload(String username, FileDownloadRequest freq) throws SQLException {
         // check file exists
         String owner = freq.fileOwner;
         String path = freq.userFilePath;
 
-        return this.db.userHasPermissionToDownload(username, owner, path);
+        return this.db.canRead(username, owner, path);
     }
 
 }
