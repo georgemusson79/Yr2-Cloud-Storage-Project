@@ -2,14 +2,18 @@ package sys_software_project.LoadBalancer;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.io.IOException;
 import java.util.ArrayList;
+
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import sys_software_project.GlobalLogger;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
-    private static final Logger logger = Logger.getLogger(TaskList.class.getName());
+
     private Task currentRunningTask = null;
     private ArrayList<Task> tasks = new ArrayList<>();
     int tasksCount = 0;
@@ -24,7 +28,7 @@ public class TaskList implements Runnable {
         if (t != null)
             t.sendFail((String) msg);
         else
-            logger.log(Level.WARNING, "task not found");
+            GlobalLogger.logger.log(Level.WARNING, "task not found");
     }
 
     public void sendResponse(DataWithID data) {
@@ -34,7 +38,7 @@ public class TaskList implements Runnable {
         if (t != null)
             t.sendResponse(rawData);
         else
-            logger.log(Level.WARNING, "task not found when sending response");
+            GlobalLogger.logger.log(Level.WARNING, "task not found when sending response");
     }
 
     public synchronized void addTask(Task t) {
@@ -93,7 +97,7 @@ public class TaskList implements Runnable {
             // simulate traffic by waiting timeToComplete milliseconds before starting the
             // task
             if (this.currentRunningTask.timeToComplete != 0) {
-                logger.log(Level.INFO, "waiting for " + this.currentRunningTask.timeToComplete + "ms");
+                GlobalLogger.logger.log(Level.INFO, "waiting for " + this.currentRunningTask.timeToComplete + "ms");
                 Thread.sleep(this.currentRunningTask.timeToComplete);
             }
 
@@ -121,13 +125,13 @@ public class TaskList implements Runnable {
             this.removeCurrentTask();
         }
 
-        logger.log(Level.INFO, "all tasks done");
+        GlobalLogger.logger.log(Level.INFO, "all tasks done");
 
     }
 }
 
 class TaskListener implements PropertyChangeListener {
-    private static final Logger logger = Logger.getLogger(TaskListener.class.getName());
+
     private Task task;
 
     TaskListener(TaskList taskList, Task task) {
@@ -138,6 +142,6 @@ class TaskListener implements PropertyChangeListener {
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        logger.log(Level.INFO, "change: " + evt.getNewValue());
+        GlobalLogger.logger.log(Level.INFO, "change: " + evt.getNewValue());
     }
 }

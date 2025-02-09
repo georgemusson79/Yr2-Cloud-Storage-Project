@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import javafx.scene.control.Alert;
 import sys_software_project.Chunk;
+import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
 import sys_software_project.client.FileDownloadRequest;
 import sys_software_project.client.Status;
@@ -17,7 +17,7 @@ import sys_software_project.tasks.Task;
 //link to the client that the load balancer holds
 
 public class ClientConn extends Connection {
-    private static final Logger logger = Logger.getLogger(ClientConn.class.getName());
+
     public int sessionID;
     private LoadBalancer loadBalancer;
     private Task currentTask = null;
@@ -37,14 +37,14 @@ public class ClientConn extends Connection {
     }
 
     public void terminate() {
-        logger.log(Level.INFO, "client " + this.username + " disconnected");
+        GlobalLogger.logger.log(Level.INFO, "client " + this.username + " disconnected");
         loadBalancer.connections.remove(this);
     }
 
     @Override
     public void handlePacket(Packet p) {
 
-        logger.log(Level.INFO, p.getRequestType().toString());
+        GlobalLogger.logger.log(Level.INFO, p.getRequestType().toString());
         DataWithID dataWithID;
         int taskID;
         HashMap<String, Object> dataHashMap;
@@ -97,7 +97,7 @@ public class ClientConn extends Connection {
                         reqResponse.requestType = PacketType.TASK_FAILED;
                     }
 
-                    logger.log(Level.INFO, "Response recieved, sending files to client");
+                    GlobalLogger.logger.log(Level.INFO, "Response recieved, sending files to client");
 
                 }
 
@@ -107,11 +107,11 @@ public class ClientConn extends Connection {
                 }
                 boolean sent = this.sendData(reqResponse);
                 if (!sent) {
-                    logger.log(Level.SEVERE, "Failed to send files to client");
+                    GlobalLogger.logger.log(Level.SEVERE, "Failed to send files to client");
                 }
 
                 else
-                    logger.log(Level.INFO, "Sent files to client");
+                    GlobalLogger.logger.log(Level.INFO, "Sent files to client");
 
             }).start();
 

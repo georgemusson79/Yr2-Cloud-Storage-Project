@@ -2,35 +2,35 @@ package sys_software_project.LoadBalancer;
 
 import java.io.IOException;
 import java.net.Socket;
-import java.sql.SQLException;
 import java.util.HashMap;
-import java.util.Random;
-import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
 
+import sys_software_project.GlobalLogger;
 import sys_software_project.Misc;
 import sys_software_project.PacketType;
-import sys_software_project.tasks.Task;
 
 //handles all data recieved by the load balancer from the file managers
 
 public class FileMgrContainerConn extends Connection {
 
-    private static final Logger logger = Logger.getLogger(FileMgrContainerConn.class.getName());
-
     public static void main(String[] args) throws IOException, InterruptedException {
+
         // file containers cannot start at exactly the same time as each other
         Thread.sleep((long) (1000 + Math.random() * 1000));
         String randomName = Misc.generateRandomString(16);
-
+        int port = 50;
         if (args.length > 0) {
             randomName = args[0];
+            if (args.length > 1) {
+                port = Integer.parseInt(args[1]);
+            }
         }
+
         String ip = "localhost";
-        FileManagerContainer c2 = new FileManagerContainer(ip, 50, randomName, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
+        FileManagerContainer c2 = new FileManagerContainer(ip, port, randomName, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
     }
 
     private LoadBalancer loadBalancer;
@@ -54,10 +54,10 @@ public class FileMgrContainerConn extends Connection {
         HashMap<String, Object> mapData;
         switch (p.getRequestType()) {
         case DEBUG:
-            logger.log(Level.INFO, "DEBUG: received packet");
+            GlobalLogger.logger.log(Level.INFO, "DEBUG: received packet");
             break;
         case DISCONNECT:
-            logger.log(Level.INFO, "file server " + this.name + " disconnected");
+            GlobalLogger.logger.log(Level.INFO, "file server " + this.name + " disconnected");
             break;
 
         case CLIENT_TASK_FAILED:

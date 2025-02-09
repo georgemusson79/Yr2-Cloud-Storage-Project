@@ -5,16 +5,12 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.util.HashMap;
 import java.util.logging.Level;
-import java.util.logging.Logger;
-
-import javafx.scene.chart.PieChart.Data;
 import sys_software_project.Chunk;
+import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
-import sys_software_project.UI.MainScreenController;
-import sys_software_project.client.UserFile;
 
 public class LoadBalancerConn extends Connection {
-    private static final Logger logger = Logger.getLogger(LoadBalancerConn.class.getName());
+
     private ConnectsToLoadBalancer client;
 
     public LoadBalancerConn(Socket dest, ConnectsToLoadBalancer client) {
@@ -30,11 +26,11 @@ public class LoadBalancerConn extends Connection {
 
         switch (p.getRequestType()) {
         case DEBUG:
-            logger.log(Level.INFO, "DEBUG: received packet");
+            GlobalLogger.logger.log(Level.INFO, "DEBUG: received packet");
             break;
 
         case ASSIGN_ID:
-            logger.log(Level.INFO, "Assigned ID of " + p.data);
+            GlobalLogger.logger.log(Level.INFO, "Assigned ID of " + p.data);
             c.init((int) p.data);
             break;
         case DISCONNECT:
@@ -85,7 +81,7 @@ public class LoadBalancerConn extends Connection {
 
             }
             catch (SocketException e) {
-                logger.log(Level.WARNING, "disconnected");
+                GlobalLogger.logger.log(Level.WARNING, "disconnected");
             }
 
         }
@@ -102,7 +98,7 @@ public class LoadBalancerConn extends Connection {
 
             HashMap<String, Object> res = (HashMap) p.data;
             if ((boolean) res.get("success") == false) {
-                logger.log(Level.SEVERE, "Unable to begin file server, name already taken");
+                GlobalLogger.logger.log(Level.SEVERE, "Unable to begin file server, name already taken");
                 System.exit(1);
             }
 
@@ -110,7 +106,7 @@ public class LoadBalancerConn extends Connection {
                 c.ID = (int) res.get("id");
                 TrafficLoad trafficLoad = (TrafficLoad) res.get("baseTrafficLoad");
                 c.setTrafficLoad(trafficLoad);
-                logger.log(Level.INFO, "Assigned ID of " + c.ID);
+                GlobalLogger.logger.log(Level.INFO, "Assigned ID of " + c.ID);
             }
             return;
 
@@ -118,7 +114,7 @@ public class LoadBalancerConn extends Connection {
 
         if (p.getRequestType() == PacketType.DEBUG) {
 
-            logger.log(Level.INFO, "DEBUG: received packet");
+            GlobalLogger.logger.log(Level.INFO, "DEBUG: received packet");
             return;
         }
 

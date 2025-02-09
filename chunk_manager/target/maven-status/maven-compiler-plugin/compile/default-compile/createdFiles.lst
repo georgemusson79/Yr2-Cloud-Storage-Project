@@ -28,6 +28,7 @@ sys_software_project\LoadBalancer\TaskListener.class
 sys_software_project\LoadBalancer\Client$4.class
 sys_software_project\UI\LoginController.class
 sys_software_project\ClientType.class
+sys_software_project\GlobalLogger.class
 sys_software_project\tasks\FileUpload.class
 sys_software_project\client\FileUploadRequest.class
 sys_software_project\client\Status.class

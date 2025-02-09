@@ -3,7 +3,6 @@ package sys_software_project.SQL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.sql.Array;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
@@ -14,22 +13,16 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.logging.Logger;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.w3c.dom.Text;
-
+import sys_software_project.GlobalLogger;
 import sys_software_project.client.UserFile;
 
 public class Database {
-
-    private static final Logger logger = Logger.getLogger(Database.class.getName());
 
     private Connection db;
     String userTable = "User";
@@ -392,7 +385,7 @@ public class Database {
             return success1;
         }
         catch (SQLException e) {
-            logger.warning(e.getMessage());
+            GlobalLogger.logger.warning(e.getMessage());
             return false;
         }
     }
@@ -412,7 +405,7 @@ public class Database {
             return success1 && success2;
         }
         catch (SQLException e) {
-            logger.warning(e.getMessage());
+            GlobalLogger.logger.warning(e.getMessage());
             return false;
         }
 

@@ -15,18 +15,15 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
-import java.util.logging.Logger;
-
 import javax.crypto.BadPaddingException;
 import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
-import javafx.application.Platform;
-import javafx.scene.control.Alert.AlertType;
 import sys_software_project.Chunk;
 import sys_software_project.ChunkStream;
 import sys_software_project.ClientType;
+import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
 import sys_software_project.UI.ClientUI;
 import sys_software_project.client.FileDownloadRequest;
@@ -48,7 +45,6 @@ public final class Client implements ConnectsToLoadBalancer {
     public boolean loggedIn = false;
     public ClientUI ui;
     public LocalDB db;
-    private static final Logger logger = Logger.getLogger(Client.class.getName());
 
     private CompletableFuture<Integer> initialiseSessionID = new CompletableFuture<>();
     private String ip;
@@ -62,9 +58,20 @@ public final class Client implements ConnectsToLoadBalancer {
         return this.port;
     }
 
-    public static void main(String[] args) throws IOException, InterruptedException, ExecutionException, SQLException {
+    public static void main(String[] args) throws IOException, InterruptedException, ExecutionException, SQLException, ClassNotFoundException {
+        Class.forName("org.sqlite.JDBC");
         Thread.sleep(1000);
-        Client c = new Client("localhost", 50);
+        int targetPort = 50;
+        if (args.length > 0) {
+            try {
+                targetPort = Integer.parseInt(args[0]);
+            }
+            catch (NumberFormatException e) {
+                GlobalLogger.logger.log(Level.WARNING, "Invalid port number, using default port 50");
+            }
+        }
+
+        Client c = new Client("localhost", targetPort);
         ClientUI.setClientInstance(c);
         boolean connectionSuccess = c.connectToLoadBalancer();
         ClientUI.init(connectionSuccess);
@@ -115,14 +122,14 @@ public final class Client implements ConnectsToLoadBalancer {
                 UserFile file = new UserFile(true, true, true, filename, owner);
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(file, this.taskID), PacketType.DELETE_FILE))) {
-                    logger.log(Level.SEVERE, "Unable to connect to server");
+                    GlobalLogger.logger.log(Level.SEVERE, "Unable to connect to server");
                 }
                 try {
                     this.response.get();
                     if (res)
-                        logger.log(Level.INFO, "File deleted successfully");
+                        GlobalLogger.logger.log(Level.INFO, "File deleted successfully");
                     else
-                        logger.log(Level.WARNING, "Unable to delete file");
+                        GlobalLogger.logger.log(Level.WARNING, "Unable to delete file");
 
                     ui.updateFiles();
                 }
@@ -155,14 +162,14 @@ public final class Client implements ConnectsToLoadBalancer {
             public void doTask() {
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(username, this.taskID), PacketType.DELETE_USER))) {
-                    logger.log(Level.SEVERE, "Unable to connect to server");
+                    GlobalLogger.logger.log(Level.SEVERE, "Unable to connect to server");
                 }
                 try {
                     this.response.get();
                     if (res)
-                        logger.log(Level.INFO, "User deleted successfully");
+                        GlobalLogger.logger.log(Level.INFO, "User deleted successfully");
                     else
-                        logger.log(Level.WARNING, "Unable to delete user");
+                        GlobalLogger.logger.log(Level.WARNING, "Unable to delete user");
 
                     this.setStatus(Status.COMPLETE);
                 }
@@ -200,14 +207,14 @@ public final class Client implements ConnectsToLoadBalancer {
                 data.put("whoTo", whoTo);
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.SHARE_FILE))) {
-                    logger.log(Level.SEVERE, "Unable to connect to server");
+                    GlobalLogger.logger.log(Level.SEVERE, "Unable to connect to server");
                 }
                 try {
                     this.response.get();
                     if (res)
-                        logger.log(Level.INFO, "File shared successfully");
+                        GlobalLogger.logger.log(Level.INFO, "File shared successfully");
                     else
-                        logger.log(Level.WARNING, "Unable to share file");
+                        GlobalLogger.logger.log(Level.WARNING, "Unable to share file");
 
                     this.setStatus(Status.COMPLETE);
                 }
@@ -248,7 +255,7 @@ public final class Client implements ConnectsToLoadBalancer {
                 LoadBalancer.sendData(new Packet(this.taskID, PacketType.REQUEST_FILENAMES));
 
                 UserFile[] results = (UserFile[]) this.awaitResponse();
-                logger.log(Level.INFO, "fetched results");
+                GlobalLogger.logger.log(Level.INFO, "fetched results");
                 awaitList.complete(results);
             }
 
@@ -280,14 +287,14 @@ public final class Client implements ConnectsToLoadBalancer {
                 data.put("password", password);
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.ADD_USER))) {
-                    logger.log(Level.SEVERE, "Unable to connect to server");
+                    GlobalLogger.logger.log(Level.SEVERE, "Unable to connect to server");
                 }
                 try {
                     this.response.get();
                     if (res)
-                        logger.log(Level.INFO, "User added successfully");
+                        GlobalLogger.logger.log(Level.INFO, "User added successfully");
                     else
-                        logger.log(Level.WARNING, "Unable to add new user");
+                        GlobalLogger.logger.log(Level.WARNING, "Unable to add new user");
 
                     this.setStatus(Status.COMPLETE);
                 }
@@ -307,14 +314,14 @@ public final class Client implements ConnectsToLoadBalancer {
         this.db = new LocalDB();
         this.ip = ip;
         this.port = port;
-        logger.log(Level.INFO, "client");
+        GlobalLogger.logger.log(Level.INFO, "client");
 
     }
 
     public boolean connectToLoadBalancer() {
         try {
             socket = new Socket(ip, port);
-            logger.log(Level.INFO, "connected");
+            GlobalLogger.logger.log(Level.INFO, "connected");
             this.LoadBalancer = new LoadBalancerConn(socket, this);
             this.LoadBalancer.start();
 
@@ -325,7 +332,7 @@ public final class Client implements ConnectsToLoadBalancer {
             return true;
         }
         catch (IOException | InterruptedException | ExecutionException e) {
-            logger.log(Level.SEVERE, e.toString());
+            GlobalLogger.logger.log(Level.SEVERE, e.toString());
             return false;
         }
     }
@@ -360,7 +367,7 @@ public final class Client implements ConnectsToLoadBalancer {
             @Override
             public void sendResponse(Object data) {
                 if (data == null) {
-                    logger.log(Level.SEVERE, "Unable to download file: file doesnt exist or is inaccessible");
+                    GlobalLogger.logger.log(Level.SEVERE, "Unable to download file: file doesnt exist or is inaccessible");
                 }
 
                 this.response.complete(data);
@@ -402,21 +409,21 @@ public final class Client implements ConnectsToLoadBalancer {
                     }
                     this.fos = new FileOutputStream(f);
                     this.fos.write(c.data);
-                    logger.log(Level.INFO, "recieved chunk " + c.index);
+                    GlobalLogger.logger.log(Level.INFO, "recieved chunk " + c.index);
                     this.response = new CompletableFuture<>();
 
                     // send response to loadbalancer to recieve next chunk
                     LoadBalancer.sendData(new Packet(new DataWithID(true, this.loadBalancerTaskID), PacketType.TASK_RESPONSE));
 
                     int i = 1;
-                    logger.log(Level.INFO, String.valueOf(chunksCount - 1));
+                    GlobalLogger.logger.log(Level.INFO, String.valueOf(chunksCount - 1));
                     while (i < chunksCount) {
 
                         hashMap = (HashMap) this.response.get();
                         if (hashMap == null) return;
                         c = (Chunk) hashMap.get("chunk");
                         if (this.key != null) c.decryptData(key);
-                        logger.log(Level.INFO, "recieved chunk " + c.index);
+                        GlobalLogger.logger.log(Level.INFO, "recieved chunk " + c.index);
 
                         this.fos.write(c.data);
                         this.response = new CompletableFuture<>();
@@ -426,7 +433,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     }
                     this.fos.flush();
                     this.fos.close();
-                    logger.log(Level.INFO, "all chunks written");
+                    GlobalLogger.logger.log(Level.INFO, "all chunks written");
                     this.fos = null;
                     await.complete(null);
 
@@ -466,7 +473,7 @@ public final class Client implements ConnectsToLoadBalancer {
             catch (InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException | InvalidAlgorithmParameterException | IllegalBlockSizeException | BadPaddingException e) {
             }
             this.LoadBalancer.sendData(new Packet(chunk, PacketType.UPLOAD_FILE_CHUNK));
-            logger.log(Level.INFO, "sent chunk " + chunk.index);
+            GlobalLogger.logger.log(Level.INFO, "sent chunk " + chunk.index);
         }
     }
 
@@ -491,7 +498,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     Map<String, Object> res = (Map<String, Object>) response.get();
                     if ((boolean) res.get("success")) {
                         this.client.loggedIn = true;
-                        logger.log(Level.INFO, "Successfully logged in as " + username);
+                        GlobalLogger.logger.log(Level.INFO, "Successfully logged in as " + username);
                         this.client.username = username;
                         if (res.containsKey("isAdmin")) this.client.isAdmin = (boolean) res.get("isAdmin");
                         try {
@@ -504,7 +511,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     }
 
                     else {
-                        logger.log(Level.WARNING, "Unable to login with provided credentials");
+                        GlobalLogger.logger.log(Level.WARNING, "Unable to login with provided credentials");
                         await.complete(false);
                     }
                 }
@@ -553,17 +560,17 @@ public final class Client implements ConnectsToLoadBalancer {
                 data.put("password", password);
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.REGISTER))) {
-                    logger.log(Level.SEVERE, "Unable to connect to server");
+                    GlobalLogger.logger.log(Level.SEVERE, "Unable to connect to server");
                     await.complete(false);
                 }
                 try {
                     this.response.get();
                     if (res) {
-                        logger.log(Level.INFO, "User registered successfully");
+                        GlobalLogger.logger.log(Level.INFO, "User registered successfully");
                         await.complete(true);
                     }
                     else {
-                        logger.log(Level.WARNING, "Unable to register new user");
+                        GlobalLogger.logger.log(Level.WARNING, "Unable to register new user");
                         await.complete(false);
                     }
 

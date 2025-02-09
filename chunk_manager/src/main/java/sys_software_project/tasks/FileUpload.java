@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import sys_software_project.Chunk;
+import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
 import sys_software_project.LoadBalancer.ClientConn;
 import sys_software_project.LoadBalancer.DataWithID;
@@ -61,7 +62,7 @@ public class FileUpload extends Task {
                 hashResponse = (HashMap<String, Object>) this.response.get();
                 this.setStatus(Status.PROCESSING);
                 this.responses.put((Integer) hashResponse.get("serverID"), (Boolean) hashResponse.get("response"));
-                logger.log(java.util.logging.Level.INFO, "response received from the file server " + hashResponse.get("serverID") + " with response " + hashResponse.get("response"));
+                GlobalLogger.logger.log(java.util.logging.Level.INFO, "response received from the file server " + hashResponse.get("serverID") + " with response " + hashResponse.get("response"));
                 this.numResponses++;
                 if (this.numResponses == workingContainers.size()) {
                     HashMap<String, Object> formattedData = new HashMap<>();

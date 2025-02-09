@@ -6,32 +6,27 @@ import java.net.Socket;
 import java.rmi.UnknownHostException;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Random;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.logging.Logger;
 import java.util.logging.Level;
 
 import javax.crypto.SecretKey;
-import java.io.FileOutputStream;
-
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
+import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
 import sys_software_project.SQL.Database;
 import sys_software_project.client.FileDownloadRequest;
-import sys_software_project.client.Status;
 import sys_software_project.client.UserFile;
 import sys_software_project.tasks.AddUserToDB;
-import sys_software_project.tasks.FileUpload;
 import sys_software_project.tasks.Task;
 import sys_software_project.tasks.TryLogin;
 
 public class LoadBalancer {
-    private static final Logger logger = Logger.getLogger(LoadBalancer.class.getName());
+
     private int endsessionIDCount = 0;
     private int fileMgrIDCount = 0;
     private int numFileContainersToUpload = 4;
@@ -43,8 +38,13 @@ public class LoadBalancer {
 
     @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException, ClassNotFoundException, SQLException {
+        Class.forName("com.mysql.jdbc.Driver");
+        int port = 50;
+        if (args.length > 0) {
+            port = Integer.parseInt(args[0]);
 
-        LoadBalancer s = new LoadBalancer(50);
+        }
+        LoadBalancer s = new LoadBalancer(port);
     }
 
     private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
@@ -131,12 +131,12 @@ public class LoadBalancer {
         Packet p = c.recvPacket();
         if (p.getRequestType() == PacketType.IDENTIFY) {
             if (p.data == null) {
-                logger.log(Level.WARNING, "Unable to connect to client because data was null");
+                GlobalLogger.logger.log(Level.WARNING, "Unable to connect to client because data was null");
             }
             else {
                 HashMap<String, Object> data = (HashMap) p.data;
                 ClientType type = (ClientType) data.get("kind");
-                logger.log(Level.INFO, data.toString());
+                GlobalLogger.logger.log(Level.INFO, data.toString());
 
                 switch (type) {
 
@@ -216,7 +216,7 @@ public class LoadBalancer {
             @Override
             public void sendResponse(Object data) {
                 if (data == null) {
-                    logger.log(Level.WARNING, "Unable to continue");
+                    GlobalLogger.logger.log(Level.WARNING, "Unable to continue");
                 }
 
                 response.complete(data);
@@ -235,7 +235,7 @@ public class LoadBalancer {
                 try {
                     boolean ready = (boolean) this.response.get();
                     response = new CompletableFuture<>();
-                    if (ready) logger.log(Level.INFO, "client received key");
+                    if (ready) GlobalLogger.logger.log(Level.INFO, "client received key");
                 }
                 catch (InterruptedException | ExecutionException e) {
                 }
@@ -305,7 +305,7 @@ public class LoadBalancer {
 
                         client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
                         response.get();
-                        logger.log(Level.INFO, "chunk sent successfully");
+                        GlobalLogger.logger.log(Level.INFO, "chunk sent successfully");
 
                     }
                 }
@@ -534,7 +534,7 @@ public class LoadBalancer {
 
     LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
         LoadBalancer = new ServerSocket(port);
-        logger.log(Level.INFO, "LoadBalancer started");
+        GlobalLogger.logger.log(Level.INFO, "LoadBalancer started");
 
         this.db = new Database(url, username, password, false);
 
@@ -555,7 +555,7 @@ public class LoadBalancer {
                 }
             }
 
-            logger.log(Level.INFO, s.getRemoteSocketAddress().toString() + " connected");
+            GlobalLogger.logger.log(Level.INFO, s.getRemoteSocketAddress().toString() + " connected");
         }
 
     }
@@ -597,7 +597,7 @@ public class LoadBalancer {
             }
             this.setTrafficLoad(trafficLoad);
         }
-        logger.log(Level.INFO, "Command entered: " + command);
+        GlobalLogger.logger.log(Level.INFO, "Command entered: " + command);
     }
 
     public void shareFile(UserFile file, String whoTo, int clientTaskID, ClientConn client) {

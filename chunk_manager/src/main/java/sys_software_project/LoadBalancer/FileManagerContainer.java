@@ -6,19 +6,13 @@ import java.net.Socket;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.PriorityQueue;
-import java.util.Queue;
 import java.util.Random;
-import java.util.logging.Logger;
-
-import javax.crypto.SecretKey;
-
 import sys_software_project.Chunk;
 import sys_software_project.ClientType;
+import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
 
 public class FileManagerContainer implements ConnectsToLoadBalancer {
-
-    private static final Logger logger = Logger.getLogger(FileManagerContainer.class.getName());
 
     private long timeOfLastTaskStarted = -1;
 
@@ -125,14 +119,14 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     public void downloadFileChunk(String username, String filepath, int taskID) {
         try {
-            logger.info("Downloading file chunk: " + filepath);
+            GlobalLogger.logger.info("Downloading file chunk: " + filepath);
             Chunk c = Chunk.getFileAsChunk(filepath);
-            logger.info("Found file chunk " + c.index + " for " + c.fileName);
+            GlobalLogger.logger.info("Found file chunk " + c.index + " for " + c.fileName);
 
             LoadBalancer.sendData(new Packet(new DataWithID(c, taskID), PacketType.TASK_RESPONSE));
         }
         catch (IOException | ClassNotFoundException e) {
-            logger.severe("Unable to find file " + filepath);
+            GlobalLogger.logger.severe("Unable to find file " + filepath);
             LoadBalancer.sendData(new Packet(new DataWithID(null, taskID), PacketType.TASK_RESPONSE));
         }
 
@@ -144,7 +138,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             this.timeOfLastTaskStarted = System.currentTimeMillis();
             if (task != null) {
                 try {
-                    logger.info("Sleeping for " + task.randomExtraTimeToComplete);
+                    GlobalLogger.logger.info("Sleeping for " + task.randomExtraTimeToComplete);
                     Thread.sleep(task.randomExtraTimeToComplete);
                 }
                 catch (InterruptedException e) {
@@ -155,20 +149,20 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     }
 
     public boolean deleteFile(String owner, String filename) {
-        logger.info("delete file " + filename + " for " + owner);
+        GlobalLogger.logger.info("delete file " + filename + " for " + owner);
         String filedir = this.storageDirectory + "/" + owner + "/" + filename;
         File directory = new File(filedir);
         if (directory.exists()) {
             File[] files = directory.listFiles();
             for (File f : files) {
                 if (!f.delete()) {
-                    logger.warning("Failed to delete file " + f.getName());
+                    GlobalLogger.logger.warning("Failed to delete file " + f.getName());
                     return false;
                 }
             }
             return directory.delete();
         }
-        logger.warning("Failed to delete file " + filename);
+        GlobalLogger.logger.warning("Failed to delete file " + filename);
         return false;
 
     }
@@ -179,7 +173,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             this.timeOfLastTaskStarted = System.currentTimeMillis();
             if (task != null) {
                 try {
-                    logger.info("Sleeping for " + task.randomExtraTimeToComplete);
+                    GlobalLogger.logger.info("Sleeping for " + task.randomExtraTimeToComplete);
                     Thread.sleep(task.randomExtraTimeToComplete);
                 }
                 catch (InterruptedException e) {
@@ -208,7 +202,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
     }
 
     public void setTrafficLoad(TrafficLoad load) {
-        logger.info(containerName + " traffic load set to " + load);
+        GlobalLogger.logger.info(containerName + " traffic load set to " + load);
         this.trafficLoad = load;
     }
 
@@ -263,19 +257,19 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
                 this.LoadBalancer.sendData(new Packet(data, PacketType.SQL_ADD_USER_FILE));
             }
 
-            logger.info("Uploading chunk for " + chunk.fileName);
+            GlobalLogger.logger.info("Uploading chunk for " + chunk.fileName);
             chunk.key = null;
             chunk.writeChunk(filedir);
 
             if (chunk.index == chunk.totalChunks - 1) {
-                logger.info(chunk.fileName + " fully uploaded");
+                GlobalLogger.logger.info(chunk.fileName + " fully uploaded");
                 this.LoadBalancer.sendData(new Packet(username, PacketType.CLIENT_UPDATE_FILES));
             }
 
         }
 
         catch (Exception e) {
-            logger.severe("Error during file upload: " + e.getMessage());
+            GlobalLogger.logger.severe("Error during file upload: " + e.getMessage());
             e.printStackTrace();
         }
 
