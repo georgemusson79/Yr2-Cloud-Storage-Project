@@ -1,0 +1,2 @@
+java -jar /home/ntu-user/NetBeansProjects/client-uber.jar -ip load-balancer
+java -jar /home/ntu-user/NetBeansProjects/load-balancer-uber.jar -ip sql-server

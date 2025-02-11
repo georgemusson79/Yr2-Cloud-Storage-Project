@@ -5,9 +5,8 @@ services:
     container_name: load-balancer
     image: pedrombmachado/ntu_lubuntu:comp20081
     ports:
-      - "3390:3389"
       - "2022:22"
-      - "300:50"
+      - "50:50"
     hostname: load-balancer
     volumes:
       - docker_comp20081:/home/ntu-user/NetBeansProjects
@@ -21,8 +20,7 @@ services:
     ports:
       - "3391:3389"
       - "2023:22"
-      - "7000:50"
-    hostname: load-balancer
+    hostname: user-portal
     volumes:
       - docker_comp20081:/home/ntu-user/NetBeansProjects
 
