@@ -62,16 +62,24 @@ public final class Client implements ConnectsToLoadBalancer {
         Class.forName("org.sqlite.JDBC");
         Thread.sleep(1000);
         int targetPort = 50;
+        String targetIP = "localhost";
         if (args.length > 0) {
-            try {
-                targetPort = Integer.parseInt(args[0]);
-            }
-            catch (NumberFormatException e) {
-                GlobalLogger.logger.log(Level.WARNING, "Invalid port number, using default port 50");
+            for (int i = 0; i < args.length; i++) {
+                if (args[i].equals("-ip") && i + 1 < args.length) {
+                    targetIP = args[i + 1];
+                }
+                else if (args[i].equals("-port") && i + 1 < args.length) {
+                    try {
+                        targetPort = Integer.parseInt(args[i + 1]);
+                    }
+                    catch (NumberFormatException e) {
+                        GlobalLogger.logger.log(Level.WARNING, "Invalid port number, using default port 50");
+                    }
+                }
             }
         }
 
-        Client c = new Client("localhost", targetPort);
+        Client c = new Client(targetIP, targetPort);
         ClientUI.setClientInstance(c);
         boolean connectionSuccess = c.connectToLoadBalancer();
         ClientUI.init(connectionSuccess);
@@ -500,7 +508,7 @@ public final class Client implements ConnectsToLoadBalancer {
                         this.client.loggedIn = true;
                         GlobalLogger.logger.log(Level.INFO, "Successfully logged in as " + username);
                         this.client.username = username;
-                        if (res.containsKey("isAdmin")) this.client.isAdmin = (boolean) res.get("isAdmin");
+                        if (res.containsKey("userIsAdmin")) this.client.isAdmin = (boolean) res.get("userIsAdmin");
                         try {
                             db.setLogin(username, password);
                         }
@@ -539,7 +547,7 @@ public final class Client implements ConnectsToLoadBalancer {
         return ClientType.END_USER;
     }
 
-    public boolean register(String username2, String password) throws InterruptedException, ExecutionException {
+    public boolean register(String username2, String password, boolean isAdmin) throws InterruptedException, ExecutionException {
         CompletableFuture<Boolean> await = new CompletableFuture<>();
         Task t = new Task() {
 
@@ -558,6 +566,7 @@ public final class Client implements ConnectsToLoadBalancer {
                 HashMap<String, Object> data = new HashMap<>();
                 data.put("username", username2);
                 data.put("password", password);
+                data.put("isAdmin", isAdmin);
 
                 if (!LoadBalancer.sendData(new Packet(new DataWithID(data, this.taskID), PacketType.REGISTER))) {
                     GlobalLogger.logger.log(Level.SEVERE, "Unable to connect to server");

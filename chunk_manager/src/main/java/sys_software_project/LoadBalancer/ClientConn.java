@@ -144,7 +144,7 @@ public class ClientConn extends Connection {
             dataWithID = (DataWithID) p.data;
             taskID = (int) dataWithID.ID;
             dataHashMap = (HashMap) dataWithID.data;
-            this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), true, this, taskID);
+            this.loadBalancer.addUser((String) dataHashMap.get("username"), (String) dataHashMap.get("password"), (boolean) dataHashMap.get("isAdmin"), this, taskID);
             break;
 
         case LOGOUT:

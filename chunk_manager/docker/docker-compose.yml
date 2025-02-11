@@ -7,10 +7,10 @@ services:
     ports:
       - "3390:3389"
       - "2022:22"
+      - "300:50"
     hostname: load-balancer
     volumes:
       - docker_comp20081:/home/ntu-user/NetBeansProjects
-    command: /bin/bash -c "cd /home/ntu-user/NetBeansProjects/storage && java -jar load-balancer-uber.jar"
 
     networks:
       - comp20081_network
@@ -21,6 +21,7 @@ services:
     ports:
       - "3391:3389"
       - "2023:22"
+      - "7000:50"
     hostname: load-balancer
     volumes:
       - docker_comp20081:/home/ntu-user/NetBeansProjects

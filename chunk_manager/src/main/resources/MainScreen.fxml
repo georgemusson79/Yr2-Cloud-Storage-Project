@@ -18,18 +18,23 @@
                      <children>
                         <Button contentDisplay="CENTER" layoutX="17.0" layoutY="14.0" mnemonicParsing="false" onAction="#uploadBtnHandler" prefHeight="26.0" prefWidth="148.0" text="Upload File" />
                         <Button layoutX="29.0" layoutY="309.0" mnemonicParsing="false" onAction="#logoutHandler" prefHeight="26.0" prefWidth="122.0" text="Log out" />
-                        <Button layoutX="19.0" layoutY="62.0" mnemonicParsing="false" onAction="#downloadBtnHandler" prefHeight="26.0" prefWidth="143.0" text="Download Selected File" />
-                        <Button layoutX="19.0" layoutY="108.0" mnemonicParsing="false" onAction="#deleteBtnHandler" prefHeight="26.0" prefWidth="143.0" text="Delete Selected File" />
-                        <Button layoutX="19.0" layoutY="149.0" mnemonicParsing="false" onAction="#shareFileHandler" prefHeight="26.0" prefWidth="143.0" text="Share Selected File" />
-                        <Button layoutX="32.0" layoutY="239.0" mnemonicParsing="false" onAction="#switchViewHandler" prefHeight="26.0" prefWidth="122.0" text="Switch View" />
-                        <Label fx:id="switchViewLabel" alignment="CENTER" contentDisplay="CENTER" layoutY="209.0" prefHeight="18.0" prefWidth="184.0" text="Current view:  Your Files" textAlignment="CENTER" wrapText="true" />
+                        <Button layoutX="18.0" layoutY="49.0" mnemonicParsing="false" onAction="#downloadBtnHandler" prefHeight="26.0" prefWidth="143.0" text="Download Selected File" />
+                        <Button layoutX="18.0" layoutY="82.0" mnemonicParsing="false" onAction="#deleteBtnHandler" prefHeight="26.0" prefWidth="143.0" text="Delete Selected File" />
+                        <Button layoutX="18.0" layoutY="115.0" mnemonicParsing="false" onAction="#shareFileHandler" prefHeight="26.0" prefWidth="143.0" text="Share Selected File" />
+                        <Button layoutX="28.0" layoutY="168.0" mnemonicParsing="false" onAction="#switchViewHandler" prefHeight="26.0" prefWidth="122.0" text="Switch View" />
+                        <Label fx:id="switchViewLabel" alignment="CENTER" contentDisplay="CENTER" layoutX="-2.0" layoutY="150.0" prefHeight="18.0" prefWidth="184.0" text="Current view:  Your Files" textAlignment="CENTER" wrapText="true" />
+                        <Label layoutX="46.0" layoutY="205.0" text="Admin Functions" fx:id="adminLabel"/>
+                        <Button layoutX="52.0" layoutY="223.0" mnemonicParsing="false" text="Create User" onAction="#createUserHandler" fx:id="createUserButton"/>
+                        <Button layoutX="52.0" layoutY="257.0" mnemonicParsing="false" text="Delete User" onAction="#deleteUserHandler" fx:id="deleteUserButton"/>
+
+
                      </children>
                   </AnchorPane>
                   <SplitPane dividerPositions="0.6523605150214592" orientation="VERTICAL" prefHeight="200.0" prefWidth="160.0">
                     <items>
                       <AnchorPane fx:id="filesPane" minHeight="0.0" minWidth="0.0" prefHeight="160.0" prefWidth="100.0">
                            <children>
-                              <Label fx:id="uploadLabel" layoutX="149.0" layoutY="141.0" prefHeight="66.0" prefWidth="131.0" text="Click &quot;Upload File&quot; to continue" textAlignment="CENTER" wrapText="true" />
+                              <Label fx:id="uploadLabel" layoutX="149.0" layoutY="80.0" prefHeight="66.0" prefWidth="131.0" text="Click &quot;Upload File&quot; to continue" textAlignment="CENTER" wrapText="true" />
             
                                  </children>
                         </AnchorPane>

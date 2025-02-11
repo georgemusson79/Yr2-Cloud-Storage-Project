@@ -1,6 +1,5 @@
 package sys_software_project.UI;
 
-import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -9,33 +8,27 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-
-import javax.swing.ButtonGroup;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
 import sys_software_project.LoadBalancer.Client;
-import sys_software_project.SQL.Pair;
 import sys_software_project.client.UserFile;
 
 public class MainScreenController extends Controller {
@@ -43,6 +36,15 @@ public class MainScreenController extends Controller {
     private String switchView = "user files";
 
     private UserFile currentlySelectedFile;
+
+    @FXML
+    private Label adminLabel;
+
+    @FXML
+    private Button createUserButton;
+
+    @FXML
+    private Button deleteUserButton;
 
     @FXML
     private TextArea cmdOutput;
@@ -62,8 +64,89 @@ public class MainScreenController extends Controller {
     @FXML
     private Label switchViewLabel;
 
+    private void setAdminControlsVisible(boolean visible) {
+        adminLabel.visibleProperty().setValue(visible);
+        createUserButton.visibleProperty().setValue(visible);
+        deleteUserButton.visibleProperty().setValue(visible);
+    }
+
     MainScreenController(Client client) {
         super(client);
+
+    }
+
+    @SuppressWarnings("unchecked")
+    @FXML
+    public void createUserHandler() {
+        Dialog d = new Dialog<>();
+        d.setTitle("Create User");
+        d.setHeaderText("Enter the username and password for the user");
+        Label usernameLabel = new Label("Username");
+        Label passwordLabel = new Label("Password");
+        TextField usernameField = new TextField();
+        PasswordField passwordField = new PasswordField();
+        CheckBox adminCheckBox = new CheckBox("Admin");
+        VBox vbox = new VBox();
+        vbox.getChildren().addAll(usernameLabel, usernameField, passwordLabel, passwordField, adminCheckBox);
+        d.getDialogPane().setContent(vbox);
+        d.getDialogPane().getButtonTypes().addAll(javafx.scene.control.ButtonType.OK, javafx.scene.control.ButtonType.CANCEL);
+        d.showAndWait().ifPresent(response -> {
+            if (response == javafx.scene.control.ButtonType.OK) {
+                String username = usernameField.getText();
+                String password = passwordField.getText();
+                boolean isAdmin = adminCheckBox.isSelected();
+                if (username.isEmpty() || password.isEmpty()) {
+                    ClientUI.dialogue("Error", "Please fill in all fields", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                }
+                else {
+                    boolean res = false;
+                    try {
+                        res = this.client.register(username, password, isAdmin);
+                    }
+                    catch (InterruptedException | ExecutionException e) {
+                        // TODO Auto-generated catch block
+                        e.printStackTrace();
+                    }
+                    if (res) {
+                        ClientUI.dialogue("User created", "User " + username + " has been created", "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
+                    }
+                    else {
+                        ClientUI.dialogue("Error", "An error occurred while creating the user", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                    }
+                }
+            }
+        });
+
+    }
+
+    @SuppressWarnings("unchecked")
+    @FXML
+    public void deleteUserHandler() throws ExecutionException {
+        Dialog d = clientUI.dialogWithTextField("Delete User", "Enter the username of the user you want to delete");
+        d.showAndWait().ifPresent(response -> {
+            if (response != null) {
+                String username = response.toString();
+                if (username.isEmpty()) {
+                    ClientUI.dialogue("Error", "Username cannot be empty", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                }
+
+                else if (username.equals(client.username)) {
+                    ClientUI.dialogue("Invalid username", "Cannot delete yourself", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                }
+
+                else {
+                    boolean res = false;
+                    res = this.client.deleteUser(username);
+                    if (res) {
+                        ClientUI.dialogue("User deleted", "User " + username + " has been deleted", "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
+                    }
+                    else {
+                        ClientUI.dialogue("Error", "An error occurred while deleting the user", "Error", javafx.scene.control.Alert.AlertType.ERROR);
+                    }
+                }
+            }
+        });
+
     }
 
     @FXML
@@ -347,6 +430,7 @@ public class MainScreenController extends Controller {
     public void initialize(URL location, ResourceBundle resources) {
         header.setText("Welcome " + client.username + "  Connected to: " + client.getIP() + ":" + client.getPort());
         this.switchViewLabel.setText("Current view: " + this.switchView);
+        this.setAdminControlsVisible(client.isAdmin);
         try {
             displayUserOwnedFiles();
         }

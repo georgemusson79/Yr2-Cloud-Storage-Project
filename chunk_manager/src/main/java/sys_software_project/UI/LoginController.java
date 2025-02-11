@@ -75,7 +75,7 @@ public class LoginController extends Controller {
         else {
             boolean res;
             try {
-                res = this.client.register(username, password);
+                res = this.client.register(username, password, false);
             }
             catch (InterruptedException | ExecutionException e) {
                 res = false;

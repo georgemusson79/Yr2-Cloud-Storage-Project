@@ -151,10 +151,6 @@
             "request": "launch",
             "mainClass": "sys_software_project.LoadBalancer.LoadBalancer",
             "projectName": "sys_software_project",
-            "args": [
-                "-ip",
-                "sql-server"
-            ]
         },
         {
             "type": "java",
