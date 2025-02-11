@@ -18,19 +18,39 @@ public class FileMgrContainerConn extends Connection {
 
     public static void main(String[] args) throws IOException, InterruptedException {
 
-        // file containers cannot start at exactly the same time as each other
-        Thread.sleep((long) (1000 + Math.random() * 1000));
-        String randomName = Misc.generateRandomString(16);
-        int port = 50;
+        String name = Misc.generateRandomString(16);
+
+        String targetIP = "localhost";
+        int targetPort = 50;
         if (args.length > 0) {
-            randomName = args[0];
-            if (args.length > 1) {
-                port = Integer.parseInt(args[1]);
+            for (int i = 0; i < args.length; i++) {
+                if (args[i].equals("-ip") && i + 1 < args.length) {
+                    targetIP = args[i + 1];
+                }
+                else if (args[i].equals("-port") && i + 1 < args.length) {
+                    try {
+                        targetPort = Integer.parseInt(args[i + 1]);
+                    }
+                    catch (NumberFormatException e) {
+                        GlobalLogger.logger.log(Level.WARNING, "Invalid port number, using default port 50");
+                    }
+                }
+
+                else if (args[i].equals("-name") && i + 1 < args.length) {
+                    try {
+                        name = args[i + 1];
+                    }
+                    catch (NumberFormatException e) {
+                        GlobalLogger.logger.log(Level.WARNING, "Invalid name, using random name");
+                    }
+                }
             }
         }
 
-        String ip = "localhost";
-        FileManagerContainer c2 = new FileManagerContainer(ip, port, randomName, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
+        // file containers cannot start at exactly the same time as each other
+        Thread.sleep((long) (1000 + Math.random() * 1000));
+
+        FileManagerContainer c2 = new FileManagerContainer(targetIP, targetPort, name, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
     }
 
     private LoadBalancer loadBalancer;
