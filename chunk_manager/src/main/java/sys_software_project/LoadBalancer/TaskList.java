@@ -18,6 +18,8 @@ public class TaskList implements Runnable {
     private ArrayList<Task> tasks = new ArrayList<>();
     int tasksCount = 0;
 
+    SchedulingMethod schedulingMethod = SchedulingMethod.FCFS;
+
     private boolean async = true;
     private LoadBalancer loadBalancer = null;
 
@@ -47,6 +49,8 @@ public class TaskList implements Runnable {
 
             // apply simulated delay to task based on simulated load balancer traffic
             t.timeToComplete = this.loadBalancer.getRandomWaitTime();
+            // assign random priority to task
+            t.value = Math.random() * 100;
         }
 
         boolean isEmpty = tasks.isEmpty();
@@ -91,8 +95,33 @@ public class TaskList implements Runnable {
     public synchronized void doNextTask() throws InterruptedException {
         if (!tasks.isEmpty()) {
             // TODO: add multiple ways of getting next task, currently only fcfs
+            switch (this.schedulingMethod) {
+            case FCFS:
+                this.currentRunningTask = this.tasks.get(0);
+                break;
+            case SHORTEST_JOB_FIRST:
+                Task shortestJob = this.tasks.get(0);
+                for (Task t : this.tasks) {
+                    if (t.timeToComplete < shortestJob.timeToComplete) {
+                        shortestJob = t;
+                    }
+                }
+                this.currentRunningTask = shortestJob;
+                break;
 
-            this.currentRunningTask = this.tasks.get(0);
+            case PRIORITY_SCHEDULING:
+                Task highestPriority = this.tasks.get(0);
+                for (Task t : this.tasks) {
+                    if (t.value > highestPriority.value) {
+                        highestPriority = t;
+                    }
+                }
+                this.currentRunningTask = highestPriority;
+                break;
+            default:
+                this.currentRunningTask = this.tasks.get(0);
+                break;
+            }
 
             // simulate traffic by waiting timeToComplete milliseconds before starting the
             // task

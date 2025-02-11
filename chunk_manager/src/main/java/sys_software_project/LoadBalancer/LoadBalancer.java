@@ -372,6 +372,13 @@ public class LoadBalancer {
         this.tasks.addTask(t);
     }
 
+    public boolean checkUserOnline(String username) {
+        for (ClientConn conn : this.connections) {
+            if (conn.username.equals(username)) return true;
+        }
+        return false;
+    }
+
     public void tryLogin(String username, String password, int clientTaskID, ClientConn client) {
         this.tasks.addTask(new TryLogin(db, username, password, client, clientTaskID));
     }

@@ -23,6 +23,7 @@ public abstract class Task extends Thread {
 
     // if true this.setStatus(COMPLETE) must be called when the task is finished
     protected boolean explicitySignalTaskComplete = false;
+    public double value;
 
     public void sendFail(String msg) {
         GlobalLogger.logger.log(Level.WARNING, "Task failed: " + msg);
