@@ -40,9 +40,7 @@ public class Database {
     }
 
     public void createProcs() throws SQLException {
-        String sql = "CREATE OR REPLACE PROCEDURE clearTable(IN tableName TEXT) BEGIN SET @query=CONCAT('DELETE FROM `', tableName,'`'); PREPARE stmt FROM @query; EXECUTE stmt; DEALLOCATE PREPARE stmt; END;";
 
-        this.executeSQL(sql);
     }
 
     private void bindValues(PreparedStatement stmt, List<Pair<DataType, Object>> typeAndValue, int startingPlaceholder) throws SQLException {
@@ -224,10 +222,10 @@ public class Database {
     }
 
     public void clearTable(String tableName) throws SQLException {
-        String sql = "CALL clearTable(?)";
+        String sql = "DELETE from " + tableName;
         PreparedStatement stmt = this.db.prepareStatement(sql);
-        stmt.setString(1, tableName);
         stmt.executeUpdate();
+
     }
 
     void init() throws SQLException {

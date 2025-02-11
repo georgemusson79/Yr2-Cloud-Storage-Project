@@ -10,16 +10,16 @@ public class GlobalLogger {
     public static Logger logger = Logger.getLogger(GlobalLogger.class.getName());
 
     static {
-        try {
+        // try {
 
-            fileHandler = new FileHandler("application.log", true);
-            fileHandler.setLevel(Level.ALL);
-            GlobalLogger.logger.addHandler(fileHandler);
+        // // fileHandler = new FileHandler("application.log", true);
+        // // fileHandler.setLevel(Level.ALL);
+        // // GlobalLogger.logger.addHandler(fileHandler);
 
-        }
-        catch (IOException e) {
-            e.printStackTrace();
-        }
+        // }
+        // catch (IOException e) {
+        // e.printStackTrace();
+        // }
     }
 
 }

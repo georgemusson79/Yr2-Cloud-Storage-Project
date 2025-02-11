@@ -24,3 +24,10 @@ hs_err_pid*
 replay_pid*
 
 /data
+*.pem
+*.frm
+*.ibd
+*.MYD
+*.MYI
+*.opt
+*.TRN

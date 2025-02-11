@@ -10,6 +10,7 @@ services:
     hostname: load-balancer
     volumes:
       - docker_comp20081:/home/ntu-user/NetBeansProjects
+    command: /bin/bash -c "cd /home/ntu-user/NetBeansProjects/storage && java -jar load-balancer-uber.jar"
 
     networks:
       - comp20081_network
@@ -29,15 +30,23 @@ services:
 
   sql-server:
     container_name: sql-server
-    image: pedrombmachado/ntu_lubuntu:comp20081
+    image: mattrayner/lamp:latest-1804
     ports:
-      - "3392:3306"
-      - "2024:22"
+      - "8080:80"
+      - "3306:3306"
+      - "8888:22"
     hostname: sql-server
-    volumes:
-      - docker_comp20081:/home/ntu-user/NetBeansProjects
     networks:
       - comp20081_network
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: mydatabase
+      MYSQL_USER: myuser
+      MYSQL_PASSWORD: mypassword
+    volumes:
+      - ./html:/var/www/html # Persist Apache web files
+      - ./mysql:/var/lib/mysql # Persist MySQL data
+      - ./logs:/var/log/apache2
 
   comp20081-files-container1:
     container_name: comp20081-files-container1

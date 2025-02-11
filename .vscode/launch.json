@@ -67,10 +67,94 @@
         },
         {
             "type": "java",
+            "name": "FileMgrContainerConn3",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer2"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn4",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer3"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn5",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer4"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn6",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer5"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn7",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer6"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn8",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer7"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn9",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer8"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "FileMgrContainerConn10",
+            "request": "launch",
+            "mainClass": "sys_software_project.LoadBalancer.FileMgrContainerConn",
+            "projectName": "sys_software_project",
+            "args": [
+                "fileServer9"
+            ]
+        },
+        {
+            "type": "java",
             "name": "LoadBalancer",
             "request": "launch",
             "mainClass": "sys_software_project.LoadBalancer.LoadBalancer",
-            "projectName": "sys_software_project"
+            "projectName": "sys_software_project",
+            "args": [
+                "-ip",
+                "sql-server"
+            ]
         },
         {
             "type": "java",
@@ -121,6 +205,23 @@
                 "FileMgrContainerConn",
                 "FileMgrContainerConn",
                 "FileMgrContainerConn",
+                "Client"
+            ]
+        },
+        {
+            "name": "10 file containers",
+            "configurations": [
+                "LoadBalancer",
+                "FileMgrContainerConn",
+                "FileMgrContainerConn2",
+                "FileMgrContainerConn3",
+                "FileMgrContainerConn4",
+                "FileMgrContainerConn5",
+                "FileMgrContainerConn6",
+                "FileMgrContainerConn7",
+                "FileMgrContainerConn8",
+                "FileMgrContainerConn9",
+                "FileMgrContainerConn10",
                 "Client"
             ]
         }

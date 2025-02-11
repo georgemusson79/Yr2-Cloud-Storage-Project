@@ -40,11 +40,22 @@ public class LoadBalancer {
     public static void main(String[] args) throws IOException, ClassNotFoundException, SQLException {
         Class.forName("com.mysql.jdbc.Driver");
         int port = 50;
-        if (args.length > 0) {
-            port = Integer.parseInt(args[0]);
-
+        String ip = "localhost";
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i]) {
+            case "-port":
+                if (i + 1 < args.length) {
+                    port = Integer.parseInt(args[++i]);
+                }
+                break;
+            case "-ip":
+                if (i + 1 < args.length) {
+                    ip = args[++i];
+                }
+                break;
+            }
         }
-        LoadBalancer s = new LoadBalancer(port);
+        LoadBalancer s = new LoadBalancer(ip, port);
     }
 
     private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
@@ -58,7 +69,7 @@ public class LoadBalancer {
     public boolean running = true;
     private String username = "cwk";
     private String password = "password";
-    private String url = "jdbc:mysql://localhost:3306/FileServer";
+    private String url = "jdbc:mysql://localhost:3306/fileserver";
     public Database db;
 
     public int getNumFileContainersToUpload() {
@@ -532,11 +543,11 @@ public class LoadBalancer {
         return success;
     }
 
-    LoadBalancer(int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
+    LoadBalancer(String SQLip, int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
         LoadBalancer = new ServerSocket(port);
         GlobalLogger.logger.log(Level.INFO, "LoadBalancer started");
-
-        this.db = new Database(url, username, password, false);
+        String sqlurl = "jdbc:mysql://" + SQLip + ":3306/fileserver";
+        this.db = new Database(sqlurl, username, password, false);
 
         Thread commandThread = new Thread(() -> {
             while (running) {
