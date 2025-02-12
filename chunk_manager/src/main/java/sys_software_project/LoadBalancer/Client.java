@@ -91,6 +91,7 @@ public final class Client implements ConnectsToLoadBalancer {
         this.isAdmin = false;
         this.LoadBalancer.sendData(new Packet(null, PacketType.LOGOUT));
         try {
+            // prevents user from being logged in when they open the app again
             this.db.setLogin(null, null);
         }
         catch (SQLException e) {
@@ -275,7 +276,7 @@ public final class Client implements ConnectsToLoadBalancer {
                     }
                 }
 
-                // store files in local db
+                // synchronise local db with server
                 db.storeOwnedFiles(ownedFiles.stream().map(f -> f.name).toArray(String[]::new));
                 db.storeSharedFiles(sharedFiles.toArray(new UserFile[sharedFiles.size()]));
 
@@ -526,6 +527,9 @@ public final class Client implements ConnectsToLoadBalancer {
                         this.client.username = username;
                         if (res.containsKey("userIsAdmin")) this.client.isAdmin = (boolean) res.get("userIsAdmin");
                         try {
+
+                            // store login details in local db allowing user to automatically login next
+                            // time they open the app
                             db.setLogin(username, password);
                         }
                         catch (SQLException e) {
@@ -622,6 +626,7 @@ public final class Client implements ConnectsToLoadBalancer {
             }
         }
 
+        // synchronise local db with server
         this.db.storeOwnedFiles(ownedFiles.stream().map(f -> f.name).toArray(String[]::new));
         return ownedFiles.toArray(new UserFile[ownedFiles.size()]);
     }
@@ -635,6 +640,8 @@ public final class Client implements ConnectsToLoadBalancer {
             }
         }
 
+        // synchronise local db with server
+        this.db.storeSharedFiles(sharedFiles.toArray(new UserFile[sharedFiles.size()]));
         return sharedFiles.toArray(new UserFile[sharedFiles.size()]);
 
     }

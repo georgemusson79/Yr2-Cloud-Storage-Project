@@ -10,19 +10,6 @@ import sys_software_project.SQL.Pair;
 
 public class LocalDB {
 
-    public static void main(String[] args) {
-        try {
-            Class.forName("org.sqlite.JDBC");
-
-            LocalDB db = new LocalDB();
-
-            db.setLogin("tmp2", "tmp2");
-        }
-        catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-        }
-    }
-
     public void setLogin(String username, String password) throws SQLException {
         String deleteData = "DELETE FROM User";
         PreparedStatement statement = db.prepareStatement(deleteData);
