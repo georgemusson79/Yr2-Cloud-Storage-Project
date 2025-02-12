@@ -263,6 +263,22 @@ public final class Client implements ConnectsToLoadBalancer {
                 LoadBalancer.sendData(new Packet(this.taskID, PacketType.REQUEST_FILENAMES));
 
                 UserFile[] results = (UserFile[]) this.awaitResponse();
+                ArrayList<UserFile> ownedFiles = new ArrayList<>();
+                ArrayList<UserFile> sharedFiles = new ArrayList<>();
+
+                for (UserFile file : results) {
+                    if (file.owner.equals(username)) {
+                        ownedFiles.add(file);
+                    }
+                    else {
+                        sharedFiles.add(file);
+                    }
+                }
+
+                // store files in local db
+                db.storeOwnedFiles(ownedFiles.stream().map(f -> f.name).toArray(String[]::new));
+                db.storeSharedFiles(sharedFiles.toArray(new UserFile[sharedFiles.size()]));
+
                 GlobalLogger.logger.log(Level.INFO, "fetched results");
                 awaitList.complete(results);
             }
@@ -605,6 +621,8 @@ public final class Client implements ConnectsToLoadBalancer {
                 ownedFiles.add(file);
             }
         }
+
+        this.db.storeOwnedFiles(ownedFiles.stream().map(f -> f.name).toArray(String[]::new));
         return ownedFiles.toArray(new UserFile[ownedFiles.size()]);
     }
 

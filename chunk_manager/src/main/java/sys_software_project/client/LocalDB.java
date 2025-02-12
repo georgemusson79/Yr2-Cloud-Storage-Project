@@ -47,6 +47,91 @@ public class LocalDB {
             return new Pair(null, null);
     }
 
+    public void storeOwnedFiles(String[] filenames) {
+        String createTable = "CREATE TABLE IF NOT EXISTS OwnedFiles (filename TEXT)";
+        try {
+            PreparedStatement statement = db.prepareStatement(createTable);
+            statement.execute();
+
+            String deleteData = "DELETE FROM OwnedFiles";
+            statement = db.prepareStatement(deleteData);
+            statement.execute();
+
+            String insert = "INSERT INTO OwnedFiles (filename) VALUES (?)";
+            for (String filename : filenames) {
+                statement = db.prepareStatement(insert);
+                statement.setString(1, filename);
+                statement.execute();
+            }
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void storeSharedFiles(UserFile[] filex) {
+        String createTable = "CREATE TABLE IF NOT EXISTS SharedFiles (filename TEXT, owner TEXT)";
+        try {
+            PreparedStatement statement = db.prepareStatement(createTable);
+            statement.execute();
+
+            String deleteData = "DELETE FROM SharedFiles";
+            statement = db.prepareStatement(deleteData);
+            statement.execute();
+
+            String insert = "INSERT INTO SharedFiles (filename, owner) VALUES (?, ?)";
+            for (UserFile file : filex) {
+                statement = db.prepareStatement(insert);
+                statement.setString(1, file.name);
+                statement.setString(2, file.owner);
+                statement.execute();
+            }
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public String[] fetchOwnedFiles() {
+        String select = "SELECT * FROM OwnedFiles";
+
+        try {
+            PreparedStatement statement = db.prepareStatement(select);
+            ResultSet rs = statement.executeQuery();
+            String[] files = new String[100];
+            int i = 0;
+            while (rs.next()) {
+                files[i] = rs.getString("filename");
+                i++;
+            }
+            return files;
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public UserFile[] fetchSharedFiles() {
+        String select = "SELECT * FROM SharedFiles";
+
+        try {
+            PreparedStatement statement = db.prepareStatement(select);
+            ResultSet rs = statement.executeQuery();
+            UserFile[] files = new UserFile[100];
+            int i = 0;
+            while (rs.next()) {
+                files[i] = new UserFile(rs.getString("owner"), rs.getString("filename"));
+                i++;
+            }
+            return files;
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
     private Connection db;
 
     public LocalDB() throws SQLException {
