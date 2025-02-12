@@ -17,4 +17,9 @@ public class UserFile implements Serializable {
         this.canRead = canRead;
         this.name = name;
     }
+
+    public UserFile(String fileOwner, String userFilePath) {
+        this.owner = fileOwner;
+        this.name = userFilePath;
+    }
 }

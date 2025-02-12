@@ -11,6 +11,8 @@ import java.util.Random;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 
 import javax.crypto.SecretKey;
@@ -61,6 +63,34 @@ public class LoadBalancer {
     private HashMap<String, FileMgrContainerConn[]> userAllowedFileConns = new HashMap<>();
     private final ServerSocket LoadBalancer;
     private TaskList tasks = new TaskList(this);
+
+    public HashMap<UserFile, Lock> fileLocks = new HashMap<>() {
+        @Override
+        public boolean containsKey(Object key) {
+            if (key instanceof UserFile) {
+                UserFile userFileKey = (UserFile) key;
+                for (UserFile userFile : this.keySet()) {
+                    if (userFile.owner.equals(userFileKey.owner) && userFile.name.equals(userFileKey.name)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public Lock get(Object key) {
+            if (key instanceof UserFile) {
+                UserFile userFileKey = (UserFile) key;
+                for (UserFile userFile : this.keySet()) {
+                    if (userFile.name.equals(userFileKey.name) && userFile.name.equals(userFileKey.name)) {
+                        return super.get(userFile);
+                    }
+                }
+            }
+            return null;
+        }
+    };
 
     public Object fileManagerContainerLock = new Object();
     // name of file manager container with socket to file container
@@ -196,24 +226,45 @@ public class LoadBalancer {
 
     }
 
+    // lock file and add it to local list of locked files
+    public void lockFile(UserFile file) {
+        Lock fileLock;
+        if (!fileLocks.containsKey(file)) {
+            fileLock = new ReentrantLock();
+            fileLocks.put(file, fileLock);
+        }
+        else {
+            fileLock = fileLocks.get(file);
+        }
+        fileLock.lock();
+    }
+
+    // unlock the file and delete it from the list of locked files
+    public void unlockFile(UserFile file) {
+        if (!fileLocks.containsKey(file)) return;
+        Lock fileLock = fileLocks.get(file);
+        fileLock.unlock();
+        fileLocks.remove(file);
+    }
+
     // generate a random time in ms to add to the task completion time depending on
     // simulated
     // traffic load
     public int getRandomWaitTime() {
         Random rand = new Random();
-        int randomExtraTime = 0;
+        int randomExtraTime = rand.nextInt(0, 20000);
+        int trafficCoefficient = 0;
         switch (this.trafficLoad) {
         case LOW:
-            randomExtraTime = rand.nextInt(0, 10000);
             break;
         case MEDIUM:
-            randomExtraTime = rand.nextInt(10000, 30000);
+            trafficCoefficient = 1;
             break;
         case HIGH:
-            randomExtraTime = rand.nextInt(30000, 60000);
+            trafficCoefficient = 2;
             break;
         }
-
+        randomExtraTime *= trafficCoefficient;
         return randomExtraTime;
     }
 
@@ -353,18 +404,26 @@ public class LoadBalancer {
                     return;
                 }
 
-                HashMap<String, Object> fileInfo;
+                // lock file during download
+                lockFile(new UserFile(freq.fileOwner, freq.userFilePath));
+
                 try {
-                    fileInfo = db.getFileChunks(freq.fileOwner, freq.userFilePath).get(0);
-                }
-                catch (SQLException e) {
-                    fileInfo = null;
-                }
+                    HashMap<String, Object> fileInfo;
+                    try {
+                        fileInfo = db.getFileChunks(freq.fileOwner, freq.userFilePath).get(0);
+                    }
+                    catch (SQLException e) {
+                        fileInfo = null;
+                    }
 
-                if (fileInfo == null || !this.sendFileChunks(fileInfo)) {
-                    client.sendData(new Packet(new DataWithID(null, clientTaskID), PacketType.TASK_RESPONSE));
+                    if (fileInfo == null || !this.sendFileChunks(fileInfo)) {
+                        client.sendData(new Packet(new DataWithID(null, clientTaskID), PacketType.TASK_RESPONSE));
+                    }
                 }
-
+                finally {
+                    // unlock file after using
+                    unlockFile(new UserFile(freq.fileOwner, freq.userFilePath));
+                }
             }
 
         };
@@ -508,30 +567,35 @@ public class LoadBalancer {
 
     }
 
-    public synchronized boolean handleFileChunkUpload(Chunk chunk, ClientConn client) {
-
+    public boolean handleFileChunkUpload(Chunk chunk, ClientConn client) {
+        // lock file during upload
+        lockFile(new UserFile(client.username, chunk.fileName));
         // simulate traffic delay
         int waitTime = this.getRandomWaitTime();
         try {
             Thread.sleep(waitTime);
         }
         catch (InterruptedException e) {
-            // TODO Auto-generated catch block
             e.printStackTrace();
         }
+
         if (chunk.index == 0) {
             FileMgrContainerConn[] fileServers = this.getFileServersForUpload();
-            if (fileServers == null) {
+            if (fileServers != null)
+                this.userAllowedFileConns.put(client.username, fileServers);
+            else {
+                unlockFile(new UserFile(client.username, chunk.fileName));
                 return false;
             }
-            this.userAllowedFileConns.put(client.username, fileServers);
-
         }
 
         FileMgrContainerConn[] fileConns = this.userAllowedFileConns.get(client.username);
         // if last chunk remove user from allowed file conns
         if (chunk.index == chunk.totalChunks - 1) this.userAllowedFileConns.remove(client.username);
-        if (fileConns.length == 0) return false;
+        if (fileConns.length == 0) {
+            unlockFile(new UserFile(client.username, chunk.fileName));
+            return false;
+        }
 
         boolean success = true;
         String username = client.username;
@@ -547,11 +611,14 @@ public class LoadBalancer {
             }
         }
 
+        unlockFile(new UserFile(client.username, chunk.fileName));
         return success;
     }
 
     LoadBalancer(String SQLip, int port) throws UnknownHostException, IOException, ClassNotFoundException, SQLException {
+        GlobalLogger.logger.log(Level.INFO, "SQL IP: " + SQLip);
         LoadBalancer = new ServerSocket(port);
+
         GlobalLogger.logger.log(Level.INFO, "LoadBalancer started");
         String sqlurl = "jdbc:mysql://" + SQLip + ":3306/fileserver";
         this.db = new Database(sqlurl, username, password, false);

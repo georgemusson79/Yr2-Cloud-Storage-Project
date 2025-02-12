@@ -4,7 +4,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.IOException;
 import java.util.ArrayList;
-
+import java.util.concurrent.Semaphore;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -14,7 +14,6 @@ import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
 
-    private Task currentRunningTask = null;
     private ArrayList<Task> tasks = new ArrayList<>();
     int tasksCount = 0;
 
@@ -22,6 +21,7 @@ public class TaskList implements Runnable {
 
     private boolean async = true;
     private LoadBalancer loadBalancer = null;
+    private Task currentRunningTask;
 
     public synchronized void sendFail(DataWithID data) {
         int taskToUpdate = data.ID;
@@ -93,6 +93,7 @@ public class TaskList implements Runnable {
     }
 
     public synchronized void doNextTask() throws InterruptedException {
+
         if (!tasks.isEmpty()) {
             // TODO: add multiple ways of getting next task, currently only fcfs
             switch (this.schedulingMethod) {

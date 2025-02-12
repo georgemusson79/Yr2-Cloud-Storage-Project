@@ -160,6 +160,10 @@ public class MainScreenController extends Controller {
         for (String validCommand : validCommands) {
             if (command.toLowerCase().startsWith(validCommand)) {
                 valid = true;
+                if (command.toLowerCase().startsWith("nano")) {
+                    command.replace("nano", "terminator -e nano");
+                }
+
                 break;
             }
         }
