@@ -478,7 +478,7 @@ public class LoadBalancer {
 
                         // verify user has permission to download file
                         boolean canDownload = db.canRead(freq.username, freq.fileOwner, freq.userFilePath);
-                        if (!canDownload) {
+                        if (!canDownload && !db.userIsAdmin(freq.username)) {
                             client.sendTaskFail("User does not have permission to download file", clientTaskID);
                             return;
                         }

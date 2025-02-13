@@ -19,7 +19,7 @@ public class FileMgrContainerConn extends Connection {
     public static void main(String[] args) throws IOException, InterruptedException {
 
         String name = Misc.generateRandomString(16);
-
+        String storageDir = "./Storage";
         String targetIP = "localhost";
         int targetPort = 50;
         if (args.length > 0) {
@@ -44,13 +44,22 @@ public class FileMgrContainerConn extends Connection {
                         GlobalLogger.logger.log(Level.WARNING, "Invalid name, using random name");
                     }
                 }
+
+                else if (args[i].equals("-storageDir") && i + 1 < args.length) {
+                    try {
+                        storageDir = args[i + 1];
+                    }
+                    catch (NumberFormatException e) {
+                        GlobalLogger.logger.log(Level.WARNING, "Invalid storage directory, using default directory");
+                    }
+                }
             }
         }
 
         // file containers cannot start at exactly the same time as each other
         Thread.sleep((long) (1000 + Math.random() * 1000));
 
-        FileManagerContainer c2 = new FileManagerContainer(targetIP, targetPort, name, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW);
+        FileManagerContainer c2 = new FileManagerContainer(targetIP, targetPort, name, SchedulingMethod.SHORTEST_JOB_FIRST, SchedulingMethod.FCFS, TrafficLoad.LOW, storageDir);
     }
 
     private LoadBalancer loadBalancer;

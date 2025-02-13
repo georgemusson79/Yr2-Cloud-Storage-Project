@@ -32,8 +32,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     public int ID;
 
-    // TODO assign these variables through a config file
-    private String storageDirectory = "C:/Users/george/Documents/comp sci/year2/sys softwarw labs/file_container_storage";
+    private String storageDirectory = "./Storage";
 
     private TrafficLoad trafficLoad;
 
@@ -63,6 +62,8 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             newQueue = new PriorityQueue<>(new Comparator<TransferTask>() {
                 @Override
                 public int compare(TransferTask o1, TransferTask o2) {
+                    if (o1 == null) return -1;
+                    if (o2 == null) return 1;
                     return o1.getTimeToComplete() - o2.getTimeToComplete();
                 }
             });
@@ -89,12 +90,16 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         this.downloadQueue = setQueueMethod(downloadQueue, method);
     }
 
-    public void init(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad) throws IOException {
+    public void init(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad, String storageDir) throws IOException {
         this.trafficLoad = baseTrafficLoad;
         this.setUploadingMethod(uploadSchedulingMethod);
         this.setDownloadingMethod(downloadSchedulingMethod);
 
         this.containerName = name;
+        this.storageDirectory = storageDir;
+        if (!new File(this.storageDirectory).exists()) {
+            new File(this.storageDirectory).mkdir();
+        }
         this.storageDirectory += "/" + this.containerName;
         this.socket = new Socket(ip, port);
         HashMap<String, Object> data = new HashMap<>();
@@ -107,12 +112,12 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
         System.out.println("File manager container started");
     }
 
-    public FileManagerContainer(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad) throws IOException {
-        this.init(ip, port, name, uploadSchedulingMethod, downloadSchedulingMethod, baseTrafficLoad);
+    public FileManagerContainer(String ip, int port, String name, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad, String storageDir) throws IOException {
+        this.init(ip, port, name, uploadSchedulingMethod, downloadSchedulingMethod, baseTrafficLoad, storageDir);
     }
 
-    public FileManagerContainer(String ip, int port, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad) throws IOException {
-        this.init(ip, port, this.containerName, uploadSchedulingMethod, downloadSchedulingMethod, baseTrafficLoad);
+    public FileManagerContainer(String ip, int port, SchedulingMethod uploadSchedulingMethod, SchedulingMethod downloadSchedulingMethod, TrafficLoad baseTrafficLoad, String storageDir) throws IOException {
+        this.init(ip, port, this.containerName, uploadSchedulingMethod, downloadSchedulingMethod, baseTrafficLoad, storageDir);
     }
 
     @Override

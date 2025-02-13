@@ -31,3 +31,5 @@ replay_pid*
 *.MYI
 *.opt
 *.TRN
+
+Storage/

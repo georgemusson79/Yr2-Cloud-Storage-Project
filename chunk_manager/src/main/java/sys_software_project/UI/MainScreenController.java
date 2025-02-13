@@ -252,6 +252,7 @@ public class MainScreenController extends Controller {
         if (res) {
             ClientUI.dialogue("File deleted", "The file has been deleted", "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
             try {
+                currentlySelectedFile = null;
                 displayUserOwnedFiles();
             }
             catch (InterruptedException | ExecutionException e) {

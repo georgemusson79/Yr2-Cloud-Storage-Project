@@ -10,6 +10,7 @@ public abstract class TransferTask {
     // used to determine which chunks should be fetched from a queue where they are
     // prioritised by time to complete
     public int getTimeToComplete() {
+
         return randomExtraTimeToComplete;
     }
 

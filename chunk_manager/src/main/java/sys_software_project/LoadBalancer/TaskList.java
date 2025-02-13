@@ -2,19 +2,19 @@ package sys_software_project.LoadBalancer;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.concurrent.Semaphore;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
-import java.util.logging.Logger;
-
 import sys_software_project.GlobalLogger;
 import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
-    private ArrayList<Task> tasks = new ArrayList<>();
-    int tasksCount = 0;
+    private ConcurrentLinkedQueue<Task> primaryQueue = new ConcurrentLinkedQueue<>();
+    private ConcurrentLinkedQueue<Task> secondaryQueue = new ConcurrentLinkedQueue<>();
+    private Lock queueLock = new ReentrantLock();
+    private int tasksCount = 0;
 
     SchedulingMethod schedulingMethod = SchedulingMethod.FCFS;
 
@@ -43,44 +43,69 @@ public class TaskList implements Runnable {
     }
 
     public synchronized void addTask(Task t) {
-
         if (this.loadBalancer != null) {
-
             // apply simulated delay to task based on simulated load balancer traffic
             t.timeToComplete = this.loadBalancer.getRandomWaitTime();
             // assign random priority to task
             t.value = Math.random() * 100;
         }
 
-        boolean isEmpty = tasks.isEmpty();
+        queueLock.lock();
 
-        tasks.add(t);
+        // if primary queue is full, add to secondary queue
+        try {
+            if (primaryQueue.size() > 20) {
+                secondaryQueue.add(t);
+            }
+            else {
+                primaryQueue.add(t);
+            }
+        }
+        finally {
+            queueLock.unlock();
+        }
 
-        if (isEmpty) new Thread(this).start();
-
+        // secondary queue and primary queue run asynchronously
+        if (primaryQueue.size() == 1 || secondaryQueue.size() == 1) {
+            new Thread(this::runPrimaryQueue).start();
+            new Thread(this::runSecondaryQueue).start();
+        }
     }
 
-    public synchronized void removeCurrentTask() {
-        // TODO: fix error when uploading file after login
-        synchronized (this) {
+    private synchronized void removeCurrentTask() {
+        queueLock.lock();
+        try {
             if (this.currentRunningTask == null) return;
-            this.tasks.remove(this.currentRunningTask);
-            // this.tasksCount--;
+
+            // Remove from primary queue if it exists there
+            if (!primaryQueue.remove(this.currentRunningTask)) {
+                // If not in primary queue, remove from secondary queue
+                secondaryQueue.remove(this.currentRunningTask);
+            }
+
             this.currentRunningTask = null;
+        }
+        finally {
+            queueLock.unlock();
         }
     }
 
     public Task getTask(int index) {
+        queueLock.lock();
         try {
-            return tasks.get(index);
+            if (index < primaryQueue.size()) {
+                return (Task) primaryQueue.toArray()[index];
+            }
+            else {
+                return (Task) secondaryQueue.toArray()[index - primaryQueue.size()];
+            }
         }
-        catch (IndexOutOfBoundsException e) {
-            return null;
+        finally {
+            queueLock.unlock();
         }
     }
 
     TaskList() {
-
     }
 
     TaskList(boolean async) {
@@ -91,82 +116,101 @@ public class TaskList implements Runnable {
         this.loadBalancer = loadBalancer;
     }
 
-    public synchronized void doNextTask() throws InterruptedException {
-
-        if (!tasks.isEmpty()) {
-            // TODO: add multiple ways of getting next task, currently only fcfs
-            switch (this.schedulingMethod) {
-            case FCFS:
-                this.currentRunningTask = this.tasks.get(0);
-                break;
-            case SHORTEST_JOB_FIRST:
-                Task shortestJob = this.tasks.get(0);
-                for (Task t : this.tasks) {
-                    if (t.timeToComplete < shortestJob.timeToComplete) {
-                        shortestJob = t;
+    public synchronized void doNextTask(ConcurrentLinkedQueue<Task> queue) throws InterruptedException {
+        queueLock.lock();
+        try {
+            if (!queue.isEmpty()) {
+                switch (this.schedulingMethod) {
+                case FCFS:
+                    this.currentRunningTask = queue.peek();
+                    break;
+                case SHORTEST_JOB_FIRST:
+                    Task shortestJob = queue.peek();
+                    for (Task t : queue) {
+                        if (t.timeToComplete < shortestJob.timeToComplete) {
+                            shortestJob = t;
+                        }
                     }
-                }
-                this.currentRunningTask = shortestJob;
-                break;
-
-            case PRIORITY_SCHEDULING:
-                Task highestPriority = this.tasks.get(0);
-                for (Task t : this.tasks) {
-                    if (t.value > highestPriority.value) {
-                        highestPriority = t;
+                    this.currentRunningTask = shortestJob;
+                    break;
+                case PRIORITY_SCHEDULING:
+                    Task highestPriority = queue.peek();
+                    for (Task t : queue) {
+                        if (t.value > highestPriority.value) {
+                            highestPriority = t;
+                        }
                     }
+                    this.currentRunningTask = highestPriority;
+                    break;
+                default:
+                    this.currentRunningTask = queue.peek();
+                    break;
                 }
-                this.currentRunningTask = highestPriority;
-                break;
-            default:
-                this.currentRunningTask = this.tasks.get(0);
-                break;
-            }
 
-            // simulate traffic by waiting timeToComplete milliseconds before starting the
-            // task
-            if (this.currentRunningTask.timeToComplete != 0) {
-                GlobalLogger.logger.log(Level.INFO, "waiting for " + this.currentRunningTask.timeToComplete + "ms");
-                Thread.sleep(this.currentRunningTask.timeToComplete);
-            }
+                if (this.currentRunningTask.timeToComplete != 0) {
+                    GlobalLogger.logger.log(Level.INFO, "waiting for " + this.currentRunningTask.timeToComplete + "ms");
+                    Thread.sleep(this.currentRunningTask.timeToComplete);
+                }
 
-            this.currentRunningTask.taskID = 0;
-            if (this.async) new TaskListener(this, currentRunningTask);
-            this.currentRunningTask.begin(this.async);
+                this.currentRunningTask.taskID = 0;
+                if (this.async) new TaskListener(this, currentRunningTask);
+                this.currentRunningTask.begin(this.async);
+            }
+        }
+        finally {
+            queueLock.unlock();
         }
     }
 
-    public void run() {
-        while (!tasks.isEmpty()) {
+    public void runPrimaryQueue() {
+        while (!primaryQueue.isEmpty()) {
             try {
-                this.doNextTask();
+                this.doNextTask(primaryQueue);
             }
             catch (InterruptedException e) {
-                // TODO Auto-generated catch block
                 e.printStackTrace();
             }
             if (this.async) {
                 while (this.currentRunningTask.getStatus() != Status.COMPLETE) {
-
+                    // Wait for the current task to complete
                 }
             }
-
             this.removeCurrentTask();
         }
+        GlobalLogger.logger.log(Level.INFO, "all tasks in primary queue done");
+    }
 
-        GlobalLogger.logger.log(Level.INFO, "all tasks done");
+    public void runSecondaryQueue() {
+        while (!secondaryQueue.isEmpty()) {
+            try {
+                this.doNextTask(secondaryQueue);
+            }
+            catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            if (this.async) {
+                while (this.currentRunningTask.getStatus() != Status.COMPLETE) {
+                    // Wait for the current task to complete
+                }
+            }
+            this.removeCurrentTask();
+        }
+        GlobalLogger.logger.log(Level.INFO, "all tasks in secondary queue done");
+    }
 
+    @Override
+    public void run() {
+        runPrimaryQueue();
+        runSecondaryQueue();
     }
 }
 
 class TaskListener implements PropertyChangeListener {
-
     private Task task;
 
     TaskListener(TaskList taskList, Task task) {
         this.task = task;
         this.task.addListener(this);
-
     }
 
     @Override
