@@ -194,7 +194,7 @@ public class Database {
 
     }
 
-    public ArrayList<HashMap<String, Object>> getFileChunks(String username, String filePath) throws SQLException {
+    public ArrayList<FileHeader> getFileChunks(String username, String filePath) throws SQLException {
         String SQL = "select * from ownedfiles where username=? AND filePath=?";
         PreparedStatement stmt = this.db.prepareStatement(SQL);
         stmt.setString(1, username);
@@ -203,22 +203,19 @@ public class Database {
         if (rs.next() == false)
             return null;
         else {
-            ArrayList<String> pathsToFirstChunk = new ArrayList<>();
-            ArrayList<HashMap<String, Object>> files = new ArrayList<>();
-            HashMap<String, Object> hashMap = new HashMap<>();
+            ArrayList<FileHeader> files = new ArrayList<>();
             do {
-
-                pathsToFirstChunk.add(rs.getString("PathToFirstChunk"));
-                String secretKeyStr = rs.getString("SecretKey");
-                byte[] decodedKey = Base64.getDecoder().decode(secretKeyStr);
-                SecretKey originalKey = new SecretKeySpec(decodedKey, 0, decodedKey.length, "AES");
-
-                hashMap.put("secretKey", originalKey);
-                files.add(hashMap);
+                String pathToFirstChunk = rs.getString("PathToFirstChunk");
+                String owner = rs.getString("Username");
+                String fileName = rs.getString("FilePath");
+                String secretKey = rs.getString("SecretKey");
+                byte[] keyBytes = Base64.getDecoder().decode(secretKey);
+                SecretKey key = new SecretKeySpec(keyBytes, 0, keyBytes.length, "AES");
+                FileHeader file = new FileHeader(key, pathToFirstChunk, owner, fileName);
+                files.add(file);
             }
 
             while (rs.next());
-            hashMap.put("pathsToFirstChunk", pathsToFirstChunk);
 
             return files;
         }

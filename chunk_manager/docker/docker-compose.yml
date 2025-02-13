@@ -33,7 +33,6 @@ services:
     ports:
       - "8080:80"
       - "3306:3306"
-      - "8888:22"
     hostname: sql-server
     networks:
       - comp20081_network

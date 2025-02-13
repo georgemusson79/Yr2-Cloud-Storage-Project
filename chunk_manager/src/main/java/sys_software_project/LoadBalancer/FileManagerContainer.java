@@ -127,7 +127,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     public void downloadFileChunk(String username, String filepath, int taskID) {
         try {
-            GlobalLogger.logger.info("Downloading file chunk: " + filepath);
+            GlobalLogger.logger.info(this.containerName + " Downloading file chunk: " + filepath);
             Chunk c = Chunk.getFileAsChunk(filepath);
             GlobalLogger.logger.info("Found file chunk " + c.index + " for " + c.fileName);
 

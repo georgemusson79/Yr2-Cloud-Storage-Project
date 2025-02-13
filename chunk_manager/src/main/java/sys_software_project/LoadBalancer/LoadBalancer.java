@@ -326,11 +326,11 @@ public class LoadBalancer {
 
             }
 
-            public boolean sendFileChunks(HashMap<String, Object> fileInfo) {
+            public boolean sendFileChunks(ArrayList<FileHeader> fileInfo) {
                 this.response = new CompletableFuture<>();
-                ArrayList<String> firstChunkPaths = (ArrayList<String>) fileInfo.get("pathsToFirstChunk");
+
                 HashMap<String, String> serverAndFilePath = new HashMap<>();
-                SecretKey key = (SecretKey) fileInfo.get("secretKey");
+                SecretKey key = (SecretKey) fileInfo.get(0).key;
                 // send secretKey to client
                 HashMap<String, Object> secretKeyHashMap = new HashMap<>();
                 secretKeyHashMap.put("secretKey", key);
@@ -346,48 +346,29 @@ public class LoadBalancer {
                 }
 
                 // establish connection with file servers and verify it contains the file chunk
-                String fileServerChunkPath = null;
 
-                for (String path : firstChunkPaths) {
+                for (FileHeader file : fileInfo) {
+                    String path = file.pathtoFirstChunk;
                     String[] split = path.split("/", 2);
-                    String serverName = split[0];
-                    fileServerChunkPath = split[1];
-                    serverAndFilePath.put(serverName, fileServerChunkPath);
+                    String tmpServerName = split[0];
+                    String tmpfileServerChunkPath = split[1];
+
+                    // removes servers that do not exist in the load balancer
+                    if (fileManagerContainers.get(tmpServerName) == null) continue;
+                    serverAndFilePath.put(tmpServerName, tmpfileServerChunkPath);
 
                 }
 
                 if (serverAndFilePath.isEmpty()) return false;
 
-                FileMgrContainerConn fileServer = null;
-
-                ArrayList<String> invalidServers = new ArrayList<>();
-
-                // remove servers that dont exist in the load balancer
-                synchronized (fileManagerContainerLock) {
-                    for (String serverName : serverAndFilePath.keySet()) {
-                        if (!fileManagerContainers.containsKey(serverName))
-                            invalidServers.add(serverName);
-                        else
-                            fileServer = fileManagerContainers.get(serverName);
-                        break;
-                    }
-
-                    for (String invalidServer : invalidServers) {
-                        serverAndFilePath.remove(invalidServer);
-                    }
-
-                    // fail if no file servers are available
-                    if (fileServer == null) return false;
-                }
-
                 try {
 
                     // get first chunk from file server
-
+                    FileMgrContainerConn fileServer = fileManagerContainers.get(serverAndFilePath.keySet().toArray()[0]);
                     HashMap<String, Object> fileMgrData = new HashMap<>();
                     fileMgrData.put("username", freq.username);
                     fileMgrData.put("taskID", this.taskID);
-                    fileMgrData.put("serverFilePath", fileServerChunkPath);
+                    fileMgrData.put("serverFilePath", serverAndFilePath.get(fileServer.name));
 
                     fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
 
@@ -403,19 +384,20 @@ public class LoadBalancer {
 
                     response.get();
 
-                    String chunkActualFileName = firstChunk.fileName;
                     int numChunks = firstChunk.totalChunks;
 
                     // get the other chunks and send them to the client
                     for (int i = 1; i < numChunks; i++) {
                         boolean chunkSent = false;
                         for (String serverName : serverAndFilePath.keySet()) {
-                            fileServerChunkPath = serverAndFilePath.get(serverName);
-                            response = new CompletableFuture<>();
-                            int lastSlash = fileServerChunkPath.lastIndexOf("/");
-                            String beforeFileName = fileServerChunkPath.substring(0, lastSlash);
 
-                            String nextChunkPath = beforeFileName + "/" + chunkActualFileName + i + ".chunk";
+                            // remove chunk ending then add the next chunk back on
+                            String tmpfileServerChunkPath = serverAndFilePath.get(serverName);
+                            tmpfileServerChunkPath = tmpfileServerChunkPath.replace("0.chunk", "");
+
+                            response = new CompletableFuture<>();
+
+                            String nextChunkPath = tmpfileServerChunkPath + i + ".chunk";
 
                             fileMgrData = new HashMap<>();
                             fileMgrData.put("username", freq.username);
@@ -424,12 +406,6 @@ public class LoadBalancer {
 
                             fileServer = fileManagerContainers.get(serverName);
                             if (fileServer != null) {
-                                // CompletableFuture<FileContainerStatus> awaitServerStatus = new
-                                // CompletableFuture<>();
-                                // // getFileContainerStatus(fileServer, awaitServerStatus);
-                                // FileContainerStatus status = awaitServerStatus.get();
-                                // if (status == null || !fileServer.sendData(new Packet(fileMgrData,
-                                // PacketType.DOWNLOAD_FILE))) continue;
 
                                 if (!fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE))) continue;
 
@@ -493,9 +469,9 @@ public class LoadBalancer {
                 lockFile(new UserFile(freq.fileOwner, freq.userFilePath));
 
                 try {
-                    HashMap<String, Object> fileInfo;
+                    ArrayList<FileHeader> fileInfo;
                     try {
-                        fileInfo = db.getFileChunks(freq.fileOwner, freq.userFilePath).get(0);
+                        fileInfo = db.getFileChunks(freq.fileOwner, freq.userFilePath);
                     }
                     catch (SQLException e) {
                         fileInfo = null;

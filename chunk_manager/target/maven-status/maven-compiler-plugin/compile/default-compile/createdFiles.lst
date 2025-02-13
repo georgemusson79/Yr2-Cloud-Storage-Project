@@ -2,6 +2,7 @@ sys_software_project\LoadBalancer\FileManagerContainer$3.class
 sys_software_project\LoadBalancer\FileServerStatus.class
 sys_software_project\LoadBalancer\Client$2.class
 sys_software_project\tasks\Task.class
+sys_software_project\LoadBalancer\LoadBalancer$7.class
 sys_software_project\LoadBalancer\ClientConn.class
 sys_software_project\LoadBalancer\Client$5.class
 sys_software_project\LoadBalancer\LoadBalancer$3.class
@@ -12,6 +13,7 @@ sys_software_project\LoadBalancer\Client.class
 sys_software_project\LoadBalancer\UploadTask.class
 sys_software_project\UI\MainScreenController.class
 sys_software_project\LoadBalancer\FileContainerStatus.class
+sys_software_project\LoadBalancer\TaskList$1.class
 sys_software_project\LoadBalancer\Client$1.class
 sys_software_project\LoadBalancer\Connection.class
 sys_software_project\LoadBalancer\TransferTask.class
@@ -46,7 +48,9 @@ sys_software_project\LoadBalancer\DownloadTask.class
 sys_software_project\LoadBalancer\FileMgrContainerConn$1.class
 sys_software_project\LoadBalancer\Packet.class
 sys_software_project\Misc.class
+sys_software_project\LoadBalancer\FileHeader.class
 sys_software_project\LoadBalancer\LoadBalancer$2.class
+sys_software_project\LoadBalancer\LoadBalancer$8.class
 sys_software_project\client\FileDownloadRequest.class
 sys_software_project\tasks\TryLogin.class
 sys_software_project\LoadBalancer\ConnectsToLoadBalancer.class

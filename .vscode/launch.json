@@ -53,7 +53,9 @@
             "projectName": "sys_software_project",
             "args": [
                 "-name",
-                "fileServer0"
+                "fileServer0",
+                "-storageDir",
+                "./fileServer0"
             ]
         },
         {
@@ -64,7 +66,9 @@
             "projectName": "sys_software_project",
             "args": [
                 "-name",
-                "fileServer1"
+                "fileServer1",
+                "-storageDir",
+                "./fileServer1"
             ]
         },
         {
