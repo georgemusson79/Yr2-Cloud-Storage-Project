@@ -362,7 +362,7 @@ public class MainScreenController extends Controller {
         fileChooser.setInitialDirectory(new java.io.File(System.getProperty("user.home")));
         List<File> files = fileChooser.showOpenMultipleDialog(this.clientUI.primaryStage);
 
-        // TODO: fix bug where server crashes if file is 0kb
+        if (files == null) return;
 
         for (File file : files) {
 
