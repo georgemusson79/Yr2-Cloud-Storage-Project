@@ -13,6 +13,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -20,6 +21,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import sys_software_project.GlobalLogger;
+import sys_software_project.LoadBalancer.FileHeader;
 import sys_software_project.client.UserFile;
 
 public class Database {
@@ -65,6 +67,8 @@ public class Database {
         }
     }
 
+    // insert a row into a table, returns false if the row already exists and
+    // replaceIfExists is false or if the row could not be inserted
     public boolean insertInto(String tableName, List<Pair<DataType, Object>> typeAndValue, boolean replaceIfExists) throws SQLException {
         if (typeAndValue.size() == 0) return false;
 
@@ -170,6 +174,7 @@ public class Database {
         return files.toArray(new UserFile[0]);
     }
 
+    // share a file with another user by adding it to the shared files table
     public boolean shareFile(UserFile file, String whoTo) throws SQLException {
         List<Pair<DataType, Object>> args = List.of(new Pair<>(DataType.TEXT, whoTo), new Pair<>(DataType.TEXT, file.owner), new Pair<>(DataType.TEXT, file.name), new Pair<>(DataType.BOOLEAN, file.canRead), new Pair<>(DataType.BOOLEAN, file.canWrite));
         return this.insertInto(sharedFilesTable, args, true);
@@ -477,6 +482,45 @@ public class Database {
         }
         catch (SQLException e) {
             return false;
+        }
+    }
+
+    public HashSet<UserFile> getAllSharedFiles() {
+        String sql = "SELECT * from SharedFiles";
+        try {
+            PreparedStatement stmt = this.db.prepareStatement(sql);
+            ResultSet rs = stmt.executeQuery();
+            HashSet<UserFile> files = new HashSet<>();
+            while (rs.next()) {
+                String filePath = rs.getString("FilePath");
+                String owner = rs.getString("Ownername");
+
+                boolean canRead = rs.getBoolean("canRead");
+                boolean canWrite = rs.getBoolean("canWrite");
+
+                UserFile file = new UserFile(false, canWrite, canRead, filePath, owner);
+                files.add(file);
+            }
+
+            return files;
+        }
+        catch (SQLException e) {
+            return null;
+        }
+
+    }
+
+    public void sync(HashSet<FileHeader> allFiles) {
+        try {
+
+            for (FileHeader file : allFiles) {
+
+                this.addFile(file.ownername, file.pathtoFirstChunk, file.fileName, file.key);
+
+            }
+        }
+        catch (SQLException e) {
+            GlobalLogger.logger.warning(e.getMessage());
         }
     }
 

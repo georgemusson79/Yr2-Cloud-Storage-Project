@@ -8,6 +8,7 @@ import java.util.logging.Level;
 import sys_software_project.Chunk;
 import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
+import sys_software_project.client.UserFile;
 
 public class LoadBalancerConn extends Connection {
 
@@ -171,6 +172,12 @@ public class LoadBalancerConn extends Connection {
             username = (String) data.get("username");
             c.queueUpload(uploadChunk, username);
             // c.uploadFileChunk(uploadChunk, username);
+            break;
+        case REQUEST_FILENAMES:
+            // return all files to load balancer
+            taskID = (int) p.data;
+            FileHeader[] files = c.getAllFiles();
+            this.sendData(new Packet(new DataWithID(files, taskID), PacketType.TASK_RESPONSE));
             break;
 
         default:

@@ -3,6 +3,8 @@ package sys_software_project.LoadBalancer;
 import java.io.File;
 import java.io.IOException;
 import java.net.Socket;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.PriorityQueue;
@@ -11,6 +13,7 @@ import sys_software_project.Chunk;
 import sys_software_project.ClientType;
 import sys_software_project.GlobalLogger;
 import sys_software_project.PacketType;
+import sys_software_project.client.UserFile;
 
 public class FileManagerContainer implements ConnectsToLoadBalancer {
 
@@ -258,7 +261,7 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
             }
 
             GlobalLogger.logger.info("Uploading chunk for " + chunk.fileName);
-            chunk.key = null;
+            chunk.ownername = username;
             chunk.writeChunk(filedir);
 
             if (chunk.index == chunk.totalChunks - 1) {
@@ -293,6 +296,43 @@ public class FileManagerContainer implements ConnectsToLoadBalancer {
 
     public FileContainerStatus getStatus() {
         return new FileContainerStatus(this.containerName, this.uploadQueue.size(), this.downloadQueue.size(), this.calculateTotalUploadTime(), this.calculateTotalDownloadTime(), this.timeOfLastTaskStarted);
+    }
+
+    public FileHeader[] getAllFiles() {
+        File dir = new File(this.storageDirectory);
+
+        if (!dir.exists()) {
+            return new FileHeader[0];
+        }
+
+        File[] users = dir.listFiles();
+        ArrayList<FileHeader> files = new ArrayList<>();
+
+        if (users == null) {
+            return new FileHeader[0];
+        }
+
+        for (File user : users) {
+            File[] userFiles = user.listFiles();
+            for (File f : userFiles) {
+                try {
+                    if (f.isDirectory() && Files.list(f.toPath()).count() > 0) {
+                        Chunk first;
+                        String fPath = f.getAbsolutePath() + "/" + f.getName() + "0.chunk";
+                        fPath = fPath.replace('\\', '/');
+                        first = Chunk.getFileAsChunk(fPath);
+                        FileHeader fh = new FileHeader(first.key, this.containerName + "/" + fPath, first.ownername, first.fileName);
+                        files.add(fh);
+                    }
+                }
+                catch (ClassNotFoundException | IOException e) {
+                    e.printStackTrace();
+                }
+
+            }
+        }
+
+        return files.toArray(new FileHeader[0]);
     }
 
 }

@@ -296,6 +296,8 @@ public class MainScreenController extends Controller {
             return;
         }
 
+        // generate a dialog with a text field for the username and checkboxes for read
+        // and write permissions
         Dialog shareDialog = clientUI.dialogWithTextField("Share File", "Enter the username of the user you want to share the file with");
         CheckBox readCheckBox = new CheckBox("Can Read");
         CheckBox writeCheckBox = new CheckBox("Can Write");
@@ -307,6 +309,7 @@ public class MainScreenController extends Controller {
         vbox.getChildren().addAll(shareDialog.getDialogPane().getContent(), checkBoxes);
         shareDialog.getDialogPane().setContent(vbox);
 
+        // show the dialog and get the response
         shareDialog.showAndWait().ifPresent(response -> {
             if (response != null) {
                 String username = response.toString();
@@ -315,6 +318,7 @@ public class MainScreenController extends Controller {
                 System.out.println(canRead);
                 System.out.println(canWrite);
 
+                // validate the username
                 if (username.equals(client.username)) {
                     ClientUI.dialogue("Invalid username", "You cannot share a file with yourself", "Error", javafx.scene.control.Alert.AlertType.ERROR);
                 }
@@ -324,9 +328,10 @@ public class MainScreenController extends Controller {
                 }
 
                 else {
+
+                    // send the share request to the server
                     boolean res = this.client.shareFile(username, currentlySelectedFile.name, canWrite, canRead);
 
-                    // TODO: fix always true
                     if (res)
                         ClientUI.dialogue("File shared", "The file has been shared with " + username, "Success", javafx.scene.control.Alert.AlertType.INFORMATION);
                     else

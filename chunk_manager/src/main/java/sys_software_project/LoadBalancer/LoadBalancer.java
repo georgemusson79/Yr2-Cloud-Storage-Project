@@ -7,6 +7,7 @@ import java.rmi.UnknownHostException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Random;
 import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
@@ -102,6 +103,38 @@ public class LoadBalancer {
     private String url = "jdbc:mysql://localhost:3306/fileserver";
     public Database db;
 
+    public void syncDatabaseWithFileContainers() {
+        Task t = new Task() {
+
+            HashSet<FileHeader> allFiles = new HashSet<>();
+
+            @Override
+            public void doTask() {
+                // fetch all files from all servers
+                for (FileMgrContainerConn fileServer : fileManagerContainers.values()) {
+                    fileServer.sendData(new Packet(this.taskID, PacketType.REQUEST_FILENAMES));
+                    FileHeader[] files = (FileHeader[]) this.awaitResponse();
+                    if (files != null) {
+                        for (FileHeader file : files) {
+                            if (!allFiles.contains(file)) allFiles.add(file);
+                        }
+                    }
+                }
+
+                // sync db
+                db.sync(allFiles);
+
+            }
+
+            @Override
+            public void sendResponse(Object data) {
+                this.completeResponse(data);
+            }
+        };
+
+        this.tasks.addTask(t);
+    }
+
     public int getNumFileContainersToUpload() {
         if (this.fileManagerContainers.size() < this.numFileContainersToUpload)
             return this.fileManagerContainers.size();
@@ -132,7 +165,11 @@ public class LoadBalancer {
                 String[] fileInstances = db.getFileServerName(owner, filename);
                 for (String fileInstance : fileInstances) {
                     FileMgrContainerConn fileServer = fileManagerContainers.get(fileInstance);
-                    if (fileServer == null) client.sendTaskFail("File server not found", taskID);
+                    if (fileServer == null) {
+                        client.sendTaskFail("File server not found", taskID);
+                        db.deleteUserOwnedFile(owner, filename);
+                        return;
+                    }
                     HashMap<String, Object> data = new HashMap<>();
                     data.put("owner", owner);
                     data.put("filename", filename);
@@ -211,12 +248,14 @@ public class LoadBalancer {
                         synchronized (this.fileManagerContainerLock) {
                             fileManagerContainers.put(name, fileConn);
                             fileConn.start();
+
                         }
                     }
 
                     response.put("id", id);
                     response.put("success", success);
                     fileConn.sendData(new Packet(response, PacketType.ASSIGN_ID));
+                    this.syncDatabaseWithFileContainers();
 
                     break;
                 }
@@ -392,6 +431,8 @@ public class LoadBalancer {
                     }
 
                     else {
+
+                        // verify user has permission to download file
                         boolean canDownload = db.canRead(freq.username, freq.fileOwner, freq.userFilePath);
                         if (!canDownload) {
                             client.sendTaskFail("User does not have permission to download file", clientTaskID);
@@ -531,24 +572,14 @@ public class LoadBalancer {
     public synchronized FileMgrContainerConn[] getFileServersForUpload() {
 
         ArrayList<FileMgrContainerConn> fileServers = new ArrayList<>();
-        // TODO: get best file servers rather than first
         synchronized (this.fileManagerContainerLock) {
             int numFileServersRequired = (this.fileManagerContainers.size() < this.numFileContainersToUpload) ? this.fileManagerContainers.size() : this.numFileContainersToUpload;
 
             int fileServersObtained = 0;
 
             while (fileServersObtained < numFileServersRequired) {
-                FileMgrContainerConn fileServer = null;
-                switch (this.schedulingType) {
-                case ROUND_ROBIN:
 
-                    fileServer = this.roundRobinGetNextFileServer();
-
-                    break;
-
-                default:
-                    break;
-                }
+                FileMgrContainerConn fileServer = this.roundRobinGetNextFileServer();
 
                 if (fileServer == null) break;
                 fileServers.add(fileServer);
