@@ -13,7 +13,6 @@ import sys_software_project.client.Status;
 import sys_software_project.tasks.Task;
 
 public class TaskList implements Runnable {
-
     private ArrayList<Task> tasks = new ArrayList<>();
     int tasksCount = 0;
 

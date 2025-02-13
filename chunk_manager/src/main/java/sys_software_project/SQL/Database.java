@@ -143,6 +143,19 @@ public class Database {
 
     }
 
+    public boolean userIsAdmin(String username) {
+        String sql = "SELECT * from User where username=? AND isAdmin=1";
+        try {
+            PreparedStatement stmt = this.db.prepareStatement(sql);
+            stmt.setString(1, username);
+            ResultSet rs = stmt.executeQuery();
+            return rs.next();
+        }
+        catch (SQLException e) {
+            return false;
+        }
+    }
+
     public boolean addUser(String username, String password, boolean isAdmin) {
 
         String salt = generateSalt(16);
@@ -190,10 +203,12 @@ public class Database {
         if (rs.next() == false)
             return null;
         else {
+            ArrayList<String> pathsToFirstChunk = new ArrayList<>();
             ArrayList<HashMap<String, Object>> files = new ArrayList<>();
+            HashMap<String, Object> hashMap = new HashMap<>();
             do {
-                HashMap<String, Object> hashMap = new HashMap<>();
-                hashMap.put("pathToFirstChunk", rs.getString("PathToFirstChunk"));
+
+                pathsToFirstChunk.add(rs.getString("PathToFirstChunk"));
                 String secretKeyStr = rs.getString("SecretKey");
                 byte[] decodedKey = Base64.getDecoder().decode(secretKeyStr);
                 SecretKey originalKey = new SecretKeySpec(decodedKey, 0, decodedKey.length, "AES");
@@ -203,6 +218,8 @@ public class Database {
             }
 
             while (rs.next());
+            hashMap.put("pathsToFirstChunk", pathsToFirstChunk);
+
             return files;
         }
     }

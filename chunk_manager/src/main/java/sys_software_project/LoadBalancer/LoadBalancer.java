@@ -156,7 +156,9 @@ public class LoadBalancer {
             public void doTask() {
 
                 boolean canWrite = db.canWrite(owner, filename, client.username);
-                if (!canWrite) {
+                // if user is not admin or doesnt have permissions do not let them access the
+                // file
+                if (!canWrite && !db.userIsAdmin(client.username)) {
                     client.sendTaskFail("User does not have permission to delete file", taskID);
                     return;
                 }
@@ -326,13 +328,15 @@ public class LoadBalancer {
 
             public boolean sendFileChunks(HashMap<String, Object> fileInfo) {
                 this.response = new CompletableFuture<>();
-                String firstChunkPath = (String) fileInfo.get("pathToFirstChunk");
+                ArrayList<String> firstChunkPaths = (ArrayList<String>) fileInfo.get("pathsToFirstChunk");
+                HashMap<String, String> serverAndFilePath = new HashMap<>();
                 SecretKey key = (SecretKey) fileInfo.get("secretKey");
                 // send secretKey to client
                 HashMap<String, Object> secretKeyHashMap = new HashMap<>();
                 secretKeyHashMap.put("secretKey", key);
                 secretKeyHashMap.put("lbTaskID", this.taskID);
                 client.sendData(new Packet((new DataWithID(secretKeyHashMap, clientTaskID)), PacketType.TASK_RESPONSE));
+
                 try {
                     boolean ready = (boolean) this.response.get();
                     response = new CompletableFuture<>();
@@ -341,26 +345,50 @@ public class LoadBalancer {
                 catch (InterruptedException | ExecutionException e) {
                 }
 
-                // establish connection with file server and verify it contains the file chunk
-                String[] splitPath = firstChunkPath.split("/", 2);
-                String serverName = splitPath[0];
-                String fileServerChunkPath = splitPath[1];
-                FileMgrContainerConn fileServer;
+                // establish connection with file servers and verify it contains the file chunk
+                String fileServerChunkPath = null;
 
+                for (String path : firstChunkPaths) {
+                    String[] split = path.split("/", 2);
+                    String serverName = split[0];
+                    fileServerChunkPath = split[1];
+                    serverAndFilePath.put(serverName, fileServerChunkPath);
+
+                }
+
+                if (serverAndFilePath.isEmpty()) return false;
+
+                FileMgrContainerConn fileServer = null;
+
+                ArrayList<String> invalidServers = new ArrayList<>();
+
+                // remove servers that dont exist in the load balancer
                 synchronized (fileManagerContainerLock) {
-                    if (!fileManagerContainers.containsKey(serverName))
-                        return false;
-                    else
-                        fileServer = fileManagerContainers.get(serverName);
+                    for (String serverName : serverAndFilePath.keySet()) {
+                        if (!fileManagerContainers.containsKey(serverName))
+                            invalidServers.add(serverName);
+                        else
+                            fileServer = fileManagerContainers.get(serverName);
+                        break;
+                    }
+
+                    for (String invalidServer : invalidServers) {
+                        serverAndFilePath.remove(invalidServer);
+                    }
+
+                    // fail if no file servers are available
+                    if (fileServer == null) return false;
                 }
 
                 try {
 
                     // get first chunk from file server
+
                     HashMap<String, Object> fileMgrData = new HashMap<>();
                     fileMgrData.put("username", freq.username);
                     fileMgrData.put("taskID", this.taskID);
                     fileMgrData.put("serverFilePath", fileServerChunkPath);
+
                     fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
 
                     Chunk firstChunk = (Chunk) response.get();
@@ -380,39 +408,55 @@ public class LoadBalancer {
 
                     // get the other chunks and send them to the client
                     for (int i = 1; i < numChunks; i++) {
-                        response = new CompletableFuture<>();
-                        int lastSlash = fileServerChunkPath.lastIndexOf("/");
-                        String beforeFileName = fileServerChunkPath.substring(0, lastSlash);
+                        boolean chunkSent = false;
+                        for (String serverName : serverAndFilePath.keySet()) {
+                            fileServerChunkPath = serverAndFilePath.get(serverName);
+                            response = new CompletableFuture<>();
+                            int lastSlash = fileServerChunkPath.lastIndexOf("/");
+                            String beforeFileName = fileServerChunkPath.substring(0, lastSlash);
 
-                        String nextChunkPath = beforeFileName + "/" + chunkActualFileName + i + ".chunk";
+                            String nextChunkPath = beforeFileName + "/" + chunkActualFileName + i + ".chunk";
 
-                        fileMgrData = new HashMap<>();
-                        fileMgrData.put("username", freq.username);
-                        fileMgrData.put("taskID", this.taskID);
-                        fileMgrData.put("serverFilePath", nextChunkPath);
+                            fileMgrData = new HashMap<>();
+                            fileMgrData.put("username", freq.username);
+                            fileMgrData.put("taskID", this.taskID);
+                            fileMgrData.put("serverFilePath", nextChunkPath);
 
-                        fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE));
-                        Chunk chunk = (Chunk) this.response.get();
-                        response = new CompletableFuture<>();
-                        if (chunk == null) {
+                            fileServer = fileManagerContainers.get(serverName);
+                            if (fileServer != null) {
+                                // CompletableFuture<FileContainerStatus> awaitServerStatus = new
+                                // CompletableFuture<>();
+                                // // getFileContainerStatus(fileServer, awaitServerStatus);
+                                // FileContainerStatus status = awaitServerStatus.get();
+                                // if (status == null || !fileServer.sendData(new Packet(fileMgrData,
+                                // PacketType.DOWNLOAD_FILE))) continue;
+
+                                if (!fileServer.sendData(new Packet(fileMgrData, PacketType.DOWNLOAD_FILE))) continue;
+
+                                Chunk chunk = (Chunk) this.response.get();
+                                response = new CompletableFuture<>();
+                                if (chunk != null) {
+                                    data = new HashMap<>();
+                                    data.put("numChunks", chunk.totalChunks);
+                                    data.put("chunk", chunk);
+                                    data.put("loadBalancerTaskID", this.taskID);
+
+                                    client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
+                                    response.get();
+                                    GlobalLogger.logger.log(Level.INFO, "chunk sent successfully");
+                                    chunkSent = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!chunkSent) {
                             client.sendData(new Packet(new DataWithID(null, clientTaskID), PacketType.TASK_RESPONSE));
                             return false;
                         }
-
-                        data = new HashMap<>();
-                        data.put("numChunks", chunk.totalChunks);
-                        data.put("chunk", chunk);
-                        data.put("loadBalancerTaskID", this.taskID);
-
-                        client.sendData(new Packet(new DataWithID(data, clientTaskID), PacketType.TASK_RESPONSE));
-                        response.get();
-                        GlobalLogger.logger.log(Level.INFO, "chunk sent successfully");
-
                     }
                 }
-
                 catch (InterruptedException | ExecutionException e) {
-
                     e.printStackTrace();
                     return false;
                 }
@@ -494,6 +538,21 @@ public class LoadBalancer {
         catch (SQLException e) {
             return false;
         }
+    }
+
+    public FileContainerStatus getFileContainerStatus(String containerName) {
+        FileMgrContainerConn fileServer = this.fileManagerContainers.get(containerName);
+        if (fileServer == null) return null;
+        CompletableFuture<FileContainerStatus> completable = new CompletableFuture<>();
+        this.getFileContainerStatus(fileServer, completable);
+        FileContainerStatus status = null;
+        try {
+            status = completable.get();
+        }
+        catch (InterruptedException | ExecutionException e) {
+        }
+
+        return status;
     }
 
     public void handleTaskResponse(DataWithID data) {
@@ -759,10 +818,25 @@ public class LoadBalancer {
 
     public void getFileContainerStatus(FileMgrContainerConn fileServer, CompletableFuture<FileContainerStatus> completable) {
         Task t = new Task() {
+
             @Override
             public void doTask() {
                 if (!fileServer.sendData(new Packet(this.taskID, PacketType.GET_STATUS))) {
                     response.complete(null);
+                }
+                else {
+                    // Set a timeout for the response
+                    CompletableFuture.runAsync(() -> {
+                        try {
+                            Thread.sleep(30000);
+                            if (!response.isDone()) {
+                                response.complete(null);
+                            }
+                        }
+                        catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
                 }
             }
 

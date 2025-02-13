@@ -12,6 +12,8 @@ import sys_software_project.client.Status;
 
 public abstract class Task extends Thread {
 
+    public boolean forceRunAsync = false;
+
     public long timeCreated;
     public long timeToComplete;
 
