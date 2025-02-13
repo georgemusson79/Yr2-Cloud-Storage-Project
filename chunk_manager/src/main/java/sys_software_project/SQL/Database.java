@@ -513,6 +513,7 @@ public class Database {
     public void sync(HashSet<FileHeader> allFiles) {
         try {
 
+            this.clearTable(userOwnedFilesTable);
             for (FileHeader file : allFiles) {
 
                 this.addFile(file.ownername, file.pathtoFirstChunk, file.fileName, file.key);

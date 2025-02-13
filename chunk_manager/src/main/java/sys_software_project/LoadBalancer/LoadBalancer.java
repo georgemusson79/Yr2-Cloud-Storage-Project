@@ -744,10 +744,17 @@ public class LoadBalancer {
     public UserFile[] getAllFiles(String username) throws SQLException {
         UserFile[] ownedfiles = db.getAllUserOwnedFiles(username);
         UserFile[] sharedfiles = db.getAllUserSharedFiles(username);
-        UserFile[] allfiles = new UserFile[ownedfiles.length + sharedfiles.length];
-        System.arraycopy(ownedfiles, 0, allfiles, 0, ownedfiles.length);
-        System.arraycopy(sharedfiles, 0, allfiles, ownedfiles.length, sharedfiles.length);
-        return allfiles;
+        ArrayList<UserFile> allfiles = new ArrayList<>();
+        for (UserFile file : ownedfiles) {
+            allfiles.add(file);
+        }
+        for (UserFile file : sharedfiles) {
+            if (db.fileExists(file.owner, file.name)) {
+                allfiles.add(file);
+            }
+        }
+
+        return allfiles.toArray(new UserFile[0]);
     }
 
     public void getFileContainerStatus(FileMgrContainerConn fileServer, CompletableFuture<FileContainerStatus> completable) {
