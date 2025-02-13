@@ -731,10 +731,9 @@ public class LoadBalancer {
         }
 
         if (command.equals("traffic")) {
-            // sc.close();
             System.out.println("Enter traffic load");
-            // sc = new Scanner(System.in);
-            String load = "high";
+            sc = new Scanner(System.in);
+            String load = sc.nextLine();
             switch (load) {
             case "low":
                 this.setTrafficLoad(TrafficLoad.LOW);
@@ -747,6 +746,8 @@ public class LoadBalancer {
                 break;
             }
             this.setTrafficLoad(trafficLoad);
+
+            System.out.println("Traffic load set to " + load);
         }
         GlobalLogger.logger.log(Level.INFO, "Command entered: " + command);
     }
